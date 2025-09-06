@@ -1,0 +1,785 @@
+const { Client, GatewayIntentBits, REST, Routes, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, PermissionsBitField, ChannelType } = require('discord.js');
+const { TEST_MODE, CHANNELS, ROLES } = require('./config');
+
+// Enhanced bot client with additional intents
+const client = new Client({
+    intents: [
+        GatewayIntentBits.Guilds,
+        GatewayIntentBits.GuildMembers,
+        GatewayIntentBits.GuildMessages,
+        GatewayIntentBits.GuildMessageReactions,
+        GatewayIntentBits.DirectMessages
+    ]
+});
+
+// Import existing modules
+const { teams, tierPrices } = require('./data/teams');
+const { devShopCatalog, tierLimits } = require('./data/devshop');
+const { rules } = require('./data/rules');
+const { dataStore } = require('./data/store');
+const { TeamCommands } = require('./commands/teams');
+const { BidCommands } = require('./commands/bids');
+const { DevShopCommands } = require('./commands/devshop');
+const { WalletCommands } = require('./commands/wallet');
+const { RuleCommands } = require('./commands/rules');
+const { StrikeCommands } = require('./commands/strikes');
+const { TradeCommands } = require('./commands/trades');
+const { HelpCommands } = require('./commands/help');
+const { SetupCommands } = require('./commands/setup');
+
+// Import new enhanced modules
+const { AdminCommands } = require('./commands/admin');
+const persistence = require('./data/persistence');
+const seasonManager = require('./data/season');
+const notificationService = require('./services/notifications');
+const roleManager = require('./services/roleManager');
+const { getUserData } = require('./data/store');
+
+// Enhanced slash commands with all new features
+const commands = [
+    // Existing team commands
+    {
+        name: 'teamstore',
+        description: 'View all available teams by tier'
+    },
+    {
+        name: 'claim',
+        description: 'Claim a team',
+        options: [{
+            name: 'team',
+            type: 3,
+            description: 'Team name to claim',
+            required: true
+        }]
+    },
+    {
+        name: 'unclaim',
+        description: 'Unclaim a team (Commissioner only)',
+        options: [{
+            name: 'team',
+            type: 3,
+            description: 'Team name to unclaim',
+            required: true
+        }]
+    },
+    // Existing bid commands
+    {
+        name: 'bid',
+        description: 'Start a bid war for a team',
+        options: [{
+            name: 'team',
+            type: 3,
+            description: 'Team name to bid on',
+            required: true
+        }]
+    },
+    {
+        name: 'endbid',
+        description: 'End a bid war (Commissioner only)',
+        options: [{
+            name: 'thread',
+            type: 3,
+            description: 'Thread ID of the bid',
+            required: true
+        }]
+    },
+    {
+        name: 'reopenbid',
+        description: 'Reopen a bid war (Commissioner only)',
+        options: [{
+            name: 'thread',
+            type: 3,
+            description: 'Thread ID of the bid',
+            required: true
+        }]
+    },
+    // Enhanced dev shop commands
+    {
+        name: 'devshop',
+        description: 'View available dev upgrades for your team tier'
+    },
+    {
+        name: 'buy-upgrade',
+        description: 'Purchase a dev upgrade',
+        options: [
+            {
+                name: 'upgrade',
+                type: 3,
+                description: 'Upgrade type',
+                required: true,
+                choices: [
+                    { name: 'X-Factor', value: 'xfactor' },
+                    { name: 'Superstar', value: 'superstar' },
+                    { name: 'Speed +1', value: 'speed' },
+                    { name: 'Awareness +5', value: 'awareness' },
+                    { name: 'Physical +3', value: 'physical' }
+                ]
+            },
+            {
+                name: 'player',
+                type: 3,
+                description: 'Player name',
+                required: true
+            }
+        ]
+    },
+    {
+        name: 'buy-all',
+        description: 'Buy full tier package at 25% discount'
+    },
+    {
+        name: 'upgrade-limits',
+        description: 'View your remaining upgrade limits'
+    },
+    {
+        name: 'audit-upgrades',
+        description: 'Audit upgrade history for a user (Commissioner only)',
+        options: [{
+            name: 'user',
+            type: 6,
+            description: 'User to audit',
+            required: true
+        }]
+    },
+    {
+        name: 'unlock-upgrade',
+        description: 'Unlock an upgrade for reuse (Commissioner only)',
+        options: [
+            {
+                name: 'user',
+                type: 6,
+                description: 'User to unlock for',
+                required: true
+            },
+            {
+                name: 'player',
+                type: 3,
+                description: 'Player name',
+                required: true
+            },
+            {
+                name: 'reason',
+                type: 3,
+                description: 'Reason for unlock',
+                required: false
+            }
+        ]
+    },
+    {
+        name: 'analytics',
+        description: 'View dev shop analytics (Commissioner only)'
+    },
+    // Wallet commands
+    {
+        name: 'my-wallet',
+        description: 'View your team, tier, and spending info'
+    },
+    {
+        name: 'prizepool',
+        description: 'View current prize pool'
+    },
+    // Rules and violations
+    {
+        name: 'rules',
+        description: 'View league rules',
+        options: [{
+            name: 'section',
+            type: 3,
+            description: 'Specific rule section',
+            required: false,
+            choices: [
+                { name: 'In-Game', value: 'ingame' },
+                { name: 'Position Changes', value: 'positions' },
+                { name: 'Sim Rules', value: 'sim' },
+                { name: 'Trade Rules', value: 'trades' },
+                { name: 'Streaming', value: 'streaming' }
+            ]
+        }]
+    },
+    {
+        name: 'strike',
+        description: 'Issue a strike to a user (Commissioner only)',
+        options: [
+            {
+                name: 'user',
+                type: 6,
+                description: 'User to strike',
+                required: true
+            },
+            {
+                name: 'reason',
+                type: 3,
+                description: 'Reason for strike',
+                required: true
+            }
+        ]
+    },
+    {
+        name: 'violations',
+        description: 'View all strikes and violations'
+    },
+    // Enhanced trade commands
+    {
+        name: 'submit-trade',
+        description: 'Submit a trade for approval',
+        options: [
+            {
+                name: 'from',
+                type: 6,
+                description: 'User sending players',
+                required: true
+            },
+            {
+                name: 'to',
+                type: 6,
+                description: 'User receiving players',
+                required: true
+            },
+            {
+                name: 'details',
+                type: 3,
+                description: 'Players/picks being traded',
+                required: true
+            }
+        ]
+    },
+    // NEW ADMIN COMMANDS
+    {
+        name: 'transfer-team',
+        description: 'Transfer team from one user to another (Commissioner only)',
+        options: [
+            {
+                name: 'from',
+                type: 6,
+                description: 'Current team owner',
+                required: true
+            },
+            {
+                name: 'to',
+                type: 6,
+                description: 'New team owner',
+                required: true
+            },
+            {
+                name: 'reason',
+                type: 3,
+                description: 'Reason for transfer',
+                required: false
+            }
+        ]
+    },
+    {
+        name: 'remove-team',
+        description: 'Remove team from user (Commissioner only)',
+        options: [
+            {
+                name: 'user',
+                type: 6,
+                description: 'User to remove team from',
+                required: true
+            },
+            {
+                name: 'reason',
+                type: 3,
+                description: 'Reason for removal',
+                required: false
+            },
+            {
+                name: 'refund',
+                type: 5,
+                description: 'Refund team cost',
+                required: false
+            }
+        ]
+    },
+    {
+        name: 'freeze-user',
+        description: 'Freeze/unfreeze user transactions (Commissioner only)',
+        options: [
+            {
+                name: 'user',
+                type: 6,
+                description: 'User to freeze/unfreeze',
+                required: true
+            },
+            {
+                name: 'freeze',
+                type: 5,
+                description: 'True to freeze, false to unfreeze',
+                required: true
+            },
+            {
+                name: 'reason',
+                type: 3,
+                description: 'Reason for action',
+                required: false
+            }
+        ]
+    },
+    {
+        name: 'refund-upgrade',
+        description: 'Refund a player upgrade (Commissioner only)',
+        options: [
+            {
+                name: 'user',
+                type: 6,
+                description: 'User to refund',
+                required: true
+            },
+            {
+                name: 'player',
+                type: 3,
+                description: 'Player name to refund',
+                required: true
+            },
+            {
+                name: 'reason',
+                type: 3,
+                description: 'Reason for refund',
+                required: false
+            }
+        ]
+    },
+    // SEASON MANAGEMENT
+    {
+        name: 'reset-season',
+        description: 'Reset season and archive data (Commissioner only)',
+        options: [
+            {
+                name: 'name',
+                type: 3,
+                description: 'New season name',
+                required: true
+            },
+            {
+                name: 'confirm',
+                type: 5,
+                description: 'Confirm reset (required)',
+                required: false
+            }
+        ]
+    },
+    {
+        name: 'set-week',
+        description: 'Set current week (Commissioner only)',
+        options: [
+            {
+                name: 'week',
+                type: 4,
+                description: 'Week number',
+                required: true,
+                min_value: 1,
+                max_value: 18
+            }
+        ]
+    },
+    {
+        name: 'season-info',
+        description: 'View current season information'
+    },
+    // DATA MANAGEMENT
+    {
+        name: 'force-save',
+        description: 'Force save all data (Commissioner only)'
+    },
+    {
+        name: 'league-stats',
+        description: 'View league statistics (Commissioner only)'
+    },
+    {
+        name: 'view-backups',
+        description: 'View available backups (Commissioner only)'
+    },
+    {
+        name: 'clean-data',
+        description: 'Clean old data (Commissioner only)',
+        options: [
+            {
+                name: 'days',
+                type: 4,
+                description: 'Days of data to keep (default: 90)',
+                required: false,
+                min_value: 30,
+                max_value: 365
+            }
+        ]
+    },
+    // Utility commands
+    {
+        name: 'help',
+        description: 'Show all available commands and how to use them'
+    },
+    {
+        name: 'setup-channels',
+        description: 'Setup channel instruction embeds (Commissioner only)',
+        defaultMemberPermissions: PermissionsBitField.Flags.Administrator
+    }
+];
+
+// Enhanced ready event with new service initialization
+client.once('ready', async () => {
+    console.log(`✅ ${client.user.tag} is online!`);
+    console.log(`TEST MODE: ${TEST_MODE ? 'ENABLED' : 'DISABLED'}`);
+    
+    // Initialize new services
+    notificationService.initialize(client);
+    roleManager.initialize(client);
+    
+    // Load persistent data
+    console.log('📂 Initializing data persistence...');
+    const loadedData = await persistence.initialize();
+    if (loadedData) {
+        // Merge loaded data with current dataStore
+        Object.assign(dataStore, loadedData);
+        console.log('✅ Persistent data loaded successfully');
+    } else {
+        console.log('📝 Starting with fresh data');
+    }
+    
+    // Initialize season manager
+    seasonManager.initialize(dataStore.seasonData);
+    console.log(`📅 Season initialized: ${seasonManager.getCurrentSeason().name}`);
+    
+    // Set bot status to show prize pool
+    updateBotStatus();
+    
+    // Start periodic tasks
+    startPeriodicTasks();
+    
+    console.log('🚀 All systems initialized and ready!');
+});
+
+// Enhanced command handler with new features
+client.on('interactionCreate', async interaction => {
+    if (!interaction.isChatInputCommand()) return;
+    
+    if (TEST_MODE) {
+        console.log(`[TEST MODE] Command: ${interaction.commandName} by ${interaction.user.username}`);
+    }
+
+    try {
+        // Role verification for dev shop commands
+        if (['buy-upgrade', 'devshop', 'buy-all'].includes(interaction.commandName)) {
+            const userData = getUserData(interaction.user.id);
+            if (userData.team && interaction.guild && !TEST_MODE) {
+                await roleManager.verifyTeamRole(
+                    interaction.guild, 
+                    interaction.user.id, 
+                    userData.team
+                );
+            }
+        }
+        
+        // Check if user is frozen (blocks financial commands)
+        if (['buy-upgrade', 'buy-all', 'claim', 'bid'].includes(interaction.commandName)) {
+            const userData = getUserData(interaction.user.id);
+            if (userData.frozen) {
+                const frozenEmbed = new EmbedBuilder()
+                    .setColor(0xFF0000)
+                    .setTitle('🔒 Account Frozen')
+                    .setDescription('Your account has been temporarily frozen from transactions.')
+                    .addFields(
+                        { name: 'Reason', value: userData.frozenReason || 'No reason provided', inline: false },
+                        { name: 'Frozen By', value: userData.frozenBy ? `<@${userData.frozenBy}>` : 'System', inline: true },
+                        { name: 'Contact', value: 'Please contact a commissioner for assistance', inline: true }
+                    )
+                    .setTimestamp();
+                
+                return await interaction.reply({ embeds: [frozenEmbed], ephemeral: true });
+            }
+        }
+
+        // Route commands to handlers
+        switch (interaction.commandName) {
+            // Existing team commands
+            case 'teamstore':
+                await TeamCommands.showTeamStore(interaction);
+                break;
+            case 'claim':
+                await TeamCommands.claimTeam(interaction);
+                break;
+            case 'unclaim':
+                await TeamCommands.unclaimTeam(interaction);
+                break;
+                
+            // Existing bid commands
+            case 'bid':
+                await BidCommands.startBid(interaction);
+                break;
+            case 'endbid':
+                await BidCommands.endBid(interaction);
+                break;
+            case 'reopenbid':
+                await BidCommands.reopenBid(interaction);
+                break;
+                
+            // Enhanced dev shop commands
+            case 'devshop':
+                await DevShopCommands.showDevShop(interaction);
+                break;
+            case 'buy-upgrade':
+                await DevShopCommands.buyUpgrade(interaction);
+                break;
+            case 'buy-all':
+                await DevShopCommands.buyAll(interaction);
+                break;
+            case 'upgrade-limits':
+                await DevShopCommands.showUpgradeLimits(interaction);
+                break;
+            case 'audit-upgrades':
+                await DevShopCommands.auditUpgrades(interaction);
+                break;
+            case 'unlock-upgrade':
+                await DevShopCommands.unlockUpgrade(interaction);
+                break;
+            case 'analytics':
+                await DevShopCommands.viewAnalytics(interaction);
+                break;
+                
+            // Wallet commands
+            case 'my-wallet':
+                await WalletCommands.showWallet(interaction);
+                break;
+            case 'prizepool':
+                await WalletCommands.showPrizePool(interaction);
+                break;
+                
+            // Rules and strikes
+            case 'rules':
+                await RuleCommands.showRules(interaction);
+                break;
+            case 'strike':
+                await StrikeCommands.addStrike(interaction);
+                break;
+            case 'violations':
+                await StrikeCommands.showViolations(interaction);
+                break;
+                
+            // Enhanced trade commands
+            case 'submit-trade':
+                await TradeCommands.submitTrade(interaction);
+                break;
+                
+            // NEW ADMIN COMMANDS
+            case 'transfer-team':
+                await AdminCommands.transferTeam(interaction);
+                break;
+            case 'remove-team':
+                await AdminCommands.removeTeam(interaction);
+                break;
+            case 'freeze-user':
+                await AdminCommands.freezeUser(interaction);
+                break;
+            case 'refund-upgrade':
+                await AdminCommands.refundUpgrade(interaction);
+                break;
+                
+            // SEASON MANAGEMENT
+            case 'reset-season':
+                await AdminCommands.resetSeason(interaction);
+                break;
+            case 'set-week':
+                await AdminCommands.setWeek(interaction);
+                break;
+            case 'season-info':
+                const season = seasonManager.getSeasonSummary();
+                const seasonEmbed = new EmbedBuilder()
+                    .setColor(0x0099FF)
+                    .setTitle(`📅 ${season.name} Information`)
+                    .addFields(
+                        { name: 'Current Week', value: season.week.toString(), inline: true },
+                        { name: 'Trade Deadline', value: season.tradeDeadline, inline: true },
+                        { name: 'Trades Active', value: season.tradeDeadlinePassed ? '❌ Deadline passed' : '✅ Open', inline: true },
+                        { name: 'Days Active', value: season.daysActive.toString(), inline: true },
+                        { name: 'Total Revenue', value: `$${season.stats.totalSpent}`, inline: true },
+                        { name: 'Total Upgrades', value: season.stats.totalUpgrades.toString(), inline: true }
+                    )
+                    .setTimestamp();
+                await interaction.reply({ embeds: [seasonEmbed] });
+                break;
+                
+            // DATA MANAGEMENT
+            case 'force-save':
+                await AdminCommands.forceSave(interaction);
+                break;
+            case 'league-stats':
+                await AdminCommands.leagueStats(interaction);
+                break;
+            case 'view-backups':
+                await AdminCommands.viewBackups(interaction);
+                break;
+            case 'clean-data':
+                await AdminCommands.cleanData(interaction);
+                break;
+                
+            // Utility commands
+            case 'help':
+                await HelpCommands.showHelp(interaction);
+                break;
+            case 'setup-channels':
+                await SetupCommands.setupChannelEmbeds(interaction);
+                break;
+                
+            default:
+                await interaction.reply({ 
+                    content: 'Command not found! Use `/help` to see available commands.', 
+                    ephemeral: true 
+                });
+        }
+        
+        // Auto-save after every 10th transaction
+        if (dataStore.sessionData && dataStore.sessionData.transactionCount % 10 === 0) {
+            persistence.forceSave();
+        }
+        
+    } catch (error) {
+        console.error(`❌ Error executing ${interaction.commandName}:`, error);
+        
+        const errorEmbed = new EmbedBuilder()
+            .setColor(0xFF0000)
+            .setTitle('❌ Command Error')
+            .setDescription('An unexpected error occurred while executing this command.')
+            .addFields(
+                { name: 'Command', value: interaction.commandName, inline: true },
+                { name: 'Error', value: error.message || 'Unknown error', inline: false }
+            )
+            .setFooter({ text: 'Please try again or contact an administrator if the problem persists' })
+            .setTimestamp();
+        
+        if (interaction.replied || interaction.deferred) {
+            await interaction.editReply({ embeds: [errorEmbed] });
+        } else {
+            await interaction.reply({ embeds: [errorEmbed], ephemeral: true });
+        }
+    }
+});
+
+// Enhanced message handler for bid commands
+client.on('messageCreate', async message => {
+    if (message.author.bot) return;
+    if (!message.channel.isThread()) return;
+    if (!message.content.startsWith('!bid ')) return;
+
+    await BidCommands.handleBidMessage(message);
+});
+
+/**
+ * Update bot status with current prize pool
+ */
+function updateBotStatus() {
+    if (client.user) {
+        const season = seasonManager.getCurrentSeason();
+        client.user.setActivity(
+            `${season.name} | Prize Pool: $${dataStore.prizePool.total}`, 
+            { type: 'WATCHING' }
+        );
+    }
+}
+
+/**
+ * Start periodic background tasks
+ */
+function startPeriodicTasks() {
+    // Update bot status every 5 minutes
+    setInterval(() => {
+        updateBotStatus();
+    }, 5 * 60 * 1000);
+    
+    // Weekly data cleanup
+    setInterval(async () => {
+        console.log('🧹 Starting weekly cleanup...');
+        const { cleanupOldData } = require('./data/store');
+        cleanupOldData(90);
+        await persistence.forceSave();
+        console.log('✅ Weekly cleanup completed');
+    }, 7 * 24 * 60 * 60 * 1000);
+    
+    // Daily backup health check
+    setInterval(async () => {
+        const backups = await persistence.getBackupList();
+        if (backups.length === 0) {
+            console.log('⚠️ No backups found, creating emergency backup...');
+            await persistence.forceSave();
+        }
+    }, 24 * 60 * 60 * 1000);
+    
+    // Trade deadline notifications
+    setInterval(() => {
+        const weeksUntilDeadline = seasonManager.getWeeksUntilDeadline();
+        
+        if (weeksUntilDeadline === 2 || weeksUntilDeadline === 1) {
+            // Notify team owners about approaching deadline
+            Object.entries(dataStore.users).forEach(([userId, userData]) => {
+                if (userData.team) {
+                    notificationService.notifyTradeDeadline(userId, weeksUntilDeadline);
+                }
+            });
+            console.log(`📅 Sent trade deadline notifications (${weeksUntilDeadline} weeks left)`);
+        }
+    }, 24 * 60 * 60 * 1000);
+    
+    console.log('⏰ Periodic tasks started');
+}
+
+/**
+ * Enhanced graceful shutdown
+ */
+async function gracefulShutdown() {
+    console.log('\n🛑 Graceful shutdown initiated...');
+    
+    try {
+        // Stop auto-save
+        persistence.stopAutoSave();
+        
+        // Force final save
+        console.log('💾 Performing final data save...');
+        await persistence.forceSave();
+        
+        // Archive session if significant activity
+        const { sessionData } = dataStore;
+        if (sessionData && (sessionData.transactionCount > 10 || sessionData.upgradeCount > 5)) {
+            const sessionName = `shutdown-${new Date().toISOString().split('T')[0]}`;
+            await persistence.archiveSeason(sessionName);
+            console.log('📦 Session archived');
+        }
+        
+        // Disconnect client
+        client.destroy();
+        console.log('✅ Bot shutdown completed successfully');
+        
+    } catch (error) {
+        console.error('❌ Error during shutdown:', error);
+    }
+    
+    process.exit(0);
+}
+
+// Register shutdown handlers
+process.on('SIGINT', gracefulShutdown);
+process.on('SIGTERM', gracefulShutdown);
+
+// Register commands function (for deploy-commands.js)
+async function registerCommands() {
+    const rest = new REST({ version: '10' }).setToken(process.env.BOT_TOKEN);
+    
+    try {
+        console.log('🔄 Started refreshing application (/) commands.');
+        
+        await rest.put(
+            Routes.applicationGuildCommands(process.env.CLIENT_ID, process.env.GUILD_ID),
+            { body: commands }
+        );
+        
+        console.log('✅ Successfully reloaded application (/) commands.');
+        return true;
+    } catch (error) {
+        console.error('❌ Failed to register commands:', error);
+        return false;
+    }
+}
+
+// Start bot
+console.log('🤖 Starting Madden League Bot...');
+client.login(process.env.BOT_TOKEN);
+
+module.exports = { client, commands, registerCommands };

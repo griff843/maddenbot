@@ -1,0 +1,14 @@
+[
+  {
+    "timestamp": 1757168612414,
+    "memoryTotal": 16836857856,
+    "memoryUsed": 15955218432,
+    "memoryFree": 881639424,
+    "memoryUsagePercent": 94.76363445281557,
+    "memoryEfficiency": 5.236365547184434,
+    "cpuCount": 12,
+    "cpuLoad": 0,
+    "platform": "win32",
+    "uptime": 120176.031
+  }
+]

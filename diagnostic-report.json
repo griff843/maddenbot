@@ -1,0 +1,155 @@
+{
+  "timestamp": "2025-09-06T15:38:53.726Z",
+  "summary": {
+    "passed": 26,
+    "failed": 2,
+    "warnings": 1
+  },
+  "results": [
+    {
+      "status": "pass",
+      "test": "ENV_DISCORD_TOKEN",
+      "message": "Present"
+    },
+    {
+      "status": "pass",
+      "test": "ENV_GUILD_ID",
+      "message": "Present"
+    },
+    {
+      "status": "pass",
+      "test": "ENV_COMMISSIONER_ROLE_ID",
+      "message": "Present"
+    },
+    {
+      "status": "pass",
+      "test": "ENVIRONMENT",
+      "message": "All required variables present"
+    },
+    {
+      "status": "pass",
+      "test": "BOT_TOKEN",
+      "message": "Valid and authenticated"
+    },
+    {
+      "status": "pass",
+      "test": "BOT_LOGIN",
+      "message": "Logged in as: Madden Bot#8638"
+    },
+    {
+      "status": "fail",
+      "test": "GUILD_ACCESS",
+      "message": "Cannot access guild: Unknown Guild"
+    },
+    {
+      "status": "warn",
+      "test": "SOLUTION",
+      "message": "Bot may need to be re-invited to the server"
+    },
+    {
+      "status": "pass",
+      "test": "COMMANDS",
+      "message": "9 commands registered"
+    },
+    {
+      "status": "pass",
+      "test": "CMD_BID",
+      "message": "Registered"
+    },
+    {
+      "status": "pass",
+      "test": "CMD_PRIZEPOOL",
+      "message": "Registered"
+    },
+    {
+      "status": "pass",
+      "test": "CMD_RULES",
+      "message": "Registered"
+    },
+    {
+      "status": "pass",
+      "test": "CMD_STRIKE",
+      "message": "Registered"
+    },
+    {
+      "status": "pass",
+      "test": "CMD_ADMIN",
+      "message": "Registered"
+    },
+    {
+      "status": "pass",
+      "test": "CMD_SHOP",
+      "message": "Registered"
+    },
+    {
+      "status": "pass",
+      "test": "CMD_TEAM",
+      "message": "Registered"
+    },
+    {
+      "status": "pass",
+      "test": "CMD_TRADE",
+      "message": "Registered"
+    },
+    {
+      "status": "pass",
+      "test": "CMD_WALLET",
+      "message": "Registered"
+    },
+    {
+      "status": "fail",
+      "test": "PERMISSION_CHECK",
+      "message": "Cannot check permissions: Unknown Guild"
+    },
+    {
+      "status": "pass",
+      "test": "FILE_commands_admin.js",
+      "message": "Present"
+    },
+    {
+      "status": "pass",
+      "test": "FILE_commands_team.js",
+      "message": "Present"
+    },
+    {
+      "status": "pass",
+      "test": "FILE_commands_wallet.js",
+      "message": "Present"
+    },
+    {
+      "status": "pass",
+      "test": "FILE_commands_shop.js",
+      "message": "Present"
+    },
+    {
+      "status": "pass",
+      "test": "FILE_services_teams.js",
+      "message": "Present"
+    },
+    {
+      "status": "pass",
+      "test": "FILE_services_wallet.js",
+      "message": "Present"
+    },
+    {
+      "status": "pass",
+      "test": "FILE_data_teams.js",
+      "message": "Present"
+    },
+    {
+      "status": "pass",
+      "test": "FILE_config.js",
+      "message": "Present"
+    },
+    {
+      "status": "pass",
+      "test": "FILE_STRUCTURE",
+      "message": "All required files present"
+    },
+    {
+      "status": "pass",
+      "test": "API_HEALTH",
+      "message": "Excellent (133ms)"
+    }
+  ]
+}

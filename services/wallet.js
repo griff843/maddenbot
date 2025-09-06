@@ -1,0 +1,273 @@
+const { loadData, saveData } = require('./storage');
+const config = require('../config');
+
+class WalletService {
+  constructor() {
+    this.prizePool = loadData('prizepool') || { total: 0, contributions: [] };
+  }
+
+  /**
+   * Add contribution to prize pool
+   */
+  addToPrizePool(userId, amount, reason, teamKey = null) {
+    const contribution = {
+      userId: userId,
+      amount: amount,
+      reason: reason,
+      teamKey: teamKey,
+      timestamp: Date.now()
+    };
+
+    this.prizePool.total += amount;
+    this.prizePool.contributions.push(contribution);
+
+    saveData('prizepool', this.prizePool);
+
+    return contribution;
+  }
+
+  /**
+   * Get prize pool total
+   */
+  getPrizePoolTotal() {
+    return this.prizePool.total;
+  }
+
+  /**
+   * Get recent contributions
+   */
+  getRecentContributions(limit = 5) {
+    return this.prizePool.contributions
+      .slice(-limit)
+      .reverse()
+      .map(contribution => ({
+        ...contribution,
+        timeAgo: this.formatTimeAgo(contribution.timestamp)
+      }));
+  }
+
+  /**
+   * Get user's contributions
+   */
+  getUserContributions(userId) {
+    return this.prizePool.contributions
+      .filter(c => c.userId === userId)
+      .reduce((total, c) => total + c.amount, 0);
+  }
+
+  /**
+   * Get all contributions by user
+   */
+  getContributionsByUser() {
+    const byUser = {};
+    
+    this.prizePool.contributions.forEach(contribution => {
+      if (!byUser[contribution.userId]) {
+        byUser[contribution.userId] = 0;
+      }
+      byUser[contribution.userId] += contribution.amount;
+    });
+
+    return Object.entries(byUser)
+      .map(([userId, total]) => ({ userId, total }))
+      .sort((a, b) => b.total - a.total);
+  }
+
+  /**
+   * Get user spending breakdown
+   */
+  getUserSpending(userId) {
+    // Get team purchase data
+    const users = loadData('users') || {};
+    const teams = loadData('teams') || {};
+    const user = users[userId];
+    
+    let teamCost = 0;
+    if (user?.teamKey && teams[user.teamKey]) {
+      teamCost = teams[user.teamKey].price || 0;
+    }
+
+    // Get dev shop purchases
+    const purchases = loadData('purchases') || [];
+    const userPurchases = purchases.filter(p => p.userId === userId);
+    const devShopTotal = userPurchases.reduce((sum, p) => sum + p.price, 0);
+
+    // Get user contributions to prize pool
+    const contributions = this.getUserContributions(userId);
+
+    return {
+      teamCost: teamCost,
+      devShopSpending: devShopTotal,
+      totalSpending: teamCost + devShopTotal,
+      contributions: contributions,
+      purchases: userPurchases,
+      teamKey: user?.teamKey || null
+    };
+  }
+
+  /**
+   * Create spending receipt
+   */
+  async createReceipt(guild, transaction) {
+    const receiptChannelId = config.getChannel('RECEIPTS_CHANNEL_ID');
+    if (!receiptChannelId) return;
+
+    const receiptChannel = guild.channels.cache.get(receiptChannelId);
+    if (!receiptChannel) return;
+
+    const embed = {
+      title: '📄 Transaction Receipt',
+      color: 0x00ff00,
+      fields: [
+        {
+          name: 'User',
+          value: `<@${transaction.userId}>`,
+          inline: true
+        },
+        {
+          name: 'Amount',
+          value: `$${transaction.amount}`,
+          inline: true
+        },
+        {
+          name: 'Type',
+          value: transaction.type,
+          inline: true
+        }
+      ],
+      timestamp: new Date().toISOString()
+    };
+
+    if (transaction.teamKey) {
+      embed.fields.push({
+        name: 'Team',
+        value: transaction.teamKey,
+        inline: true
+      });
+    }
+
+    if (transaction.items) {
+      embed.fields.push({
+        name: 'Items',
+        value: transaction.items.join('\n'),
+        inline: false
+      });
+    }
+
+    if (config.isTestMode()) {
+      embed.footer = { text: '(TEST MODE)' };
+    }
+
+    // Ping commissioner role
+    const commissionerRole = config.getCommissionerRoleId();
+    
+    try {
+      await receiptChannel.send({
+        content: commissionerRole ? `<@&${commissionerRole}>` : null,
+        embeds: [embed]
+      });
+    } catch (error) {
+      console.error('Error sending receipt:', error);
+    }
+  }
+
+  /**
+   * Update prize pool display
+   */
+  async updatePrizePoolDisplay(guild) {
+    const potTotalsChannelId = config.getChannel('POT_TOTALS_CHANNEL_ID');
+    if (!potTotalsChannelId) return;
+
+    const channel = guild.channels.cache.get(potTotalsChannelId);
+    if (!channel) return;
+
+    const recentContributions = this.getRecentContributions(5);
+    const topContributors = this.getContributionsByUser().slice(0, 5);
+
+    const embed = {
+      title: '💰 Prize Pool',
+      description: `**Total: $${this.prizePool.total}**`,
+      color: 0xffd700,
+      fields: [],
+      timestamp: new Date().toISOString()
+    };
+
+    if (recentContributions.length > 0) {
+      embed.fields.push({
+        name: '🕐 Recent Contributions',
+        value: recentContributions.map(c => 
+          `<@${c.userId}> - $${c.amount} (${c.reason}) ${c.timeAgo}`
+        ).join('\n'),
+        inline: false
+      });
+    }
+
+    if (topContributors.length > 0) {
+      embed.fields.push({
+        name: '🏆 Top Contributors',
+        value: topContributors.map((c, i) => 
+          `${i + 1}. <@${c.userId}> - $${c.total}`
+        ).join('\n'),
+        inline: false
+      });
+    }
+
+    if (config.isTestMode()) {
+      embed.footer = { text: '(TEST MODE)' };
+    }
+
+    try {
+      // Find existing prize pool message or send new one
+      const messages = await channel.messages.fetch({ limit: 10 });
+      const existingMessage = messages.find(m => 
+        m.author.id === guild.client.user.id && 
+        m.embeds.length > 0 && 
+        m.embeds[0].title === '💰 Prize Pool'
+      );
+
+      if (existingMessage) {
+        await existingMessage.edit({ embeds: [embed] });
+      } else {
+        await channel.send({ embeds: [embed] });
+      }
+    } catch (error) {
+      console.error('Error updating prize pool display:', error);
+    }
+  }
+
+  /**
+   * Format time ago helper
+   */
+  formatTimeAgo(timestamp) {
+    const now = Date.now();
+    const diff = now - timestamp;
+    
+    const minutes = Math.floor(diff / (1000 * 60));
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes}m ago`;
+    if (hours < 24) return `${hours}h ago`;
+    return `${days}d ago`;
+  }
+
+  /**
+   * Generate wallet summary for user
+   */
+  generateWalletSummary(userId) {
+    const spending = this.getUserSpending(userId);
+    const contributions = this.getUserContributions(userId);
+
+    return {
+      teamCost: spending.teamCost,
+      devShopSpending: spending.devShopSpending,
+      totalSpending: spending.totalSpending,
+      contributions: contributions,
+      teamKey: spending.teamKey,
+      purchases: spending.purchases
+    };
+  }
+}
+
+module.exports = new WalletService();

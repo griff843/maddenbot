@@ -1,0 +1,492 @@
+const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const config = require('../config');
+const { DevShopService, DEVSHOP_CATALOG } = require('../data/devshop');
+const teamListService = require('../services/teamListService');
+const teamService = require('../services/teams');
+const { executeWithSafety, safeDeferReply, validateContext } = require('../utils/interaction');
+
+module.exports = {
+  data: new SlashCommandBuilder()
+    .setName('admin')
+    .setDescription('Administrator commands')
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('set-channels')
+        .setDescription('Set configurable channel IDs')
+        .addChannelOption(option =>
+          option
+            .setName('tier1-bidding')
+            .setDescription('Channel for Tier 1 bidding threads')
+            .setRequired(false)
+        )
+        .addChannelOption(option =>
+          option
+            .setName('bid-wars')
+            .setDescription('Channel for general bid war threads')
+            .setRequired(false)
+        )
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('post-shop')
+        .setDescription('Post or refresh the Dev Shop overview embed')
+        .addChannelOption(option =>
+          option
+            .setName('channel')
+            .setDescription('Channel to post in (default: dev shop channel)')
+            .setRequired(false)
+        )
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('config')
+        .setDescription('View current bot configuration')
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('refresh-teams')
+        .setDescription('Refresh the team list display in the team list channel')
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('unassign-team')
+        .setDescription('Remove a team from a user (for when players quit/get kicked)')
+        .addUserOption(option =>
+          option
+            .setName('user')
+            .setDescription('User to remove team from')
+            .setRequired(true)
+        )
+        .addStringOption(option =>
+          option
+            .setName('reason')
+            .setDescription('Reason for unassigning the team')
+            .setRequired(false)
+        )
+    ),
+
+  async execute(interaction) {
+    const commissionerRoleId = config.getCommissionerRoleId();
+    
+    // Temporary bypass for testing - remove this in production
+    const isOwner = interaction.user.id === '471717996856082442' || interaction.user.id === '233696120825724938';
+    
+    // Custom validation for admin commands
+    const validation = validateContext(interaction, {
+      requireGuild: true,
+      requireMember: true
+    });
+    
+    if (!validation.valid) {
+      await interaction.reply({
+        content: validation.errors.join('\n'),
+        flags: 64 // EPHEMERAL flag
+      });
+      return;
+    }
+    
+    // Check permissions after validation
+    if (!isOwner && (!interaction.member.roles || !interaction.member.roles.cache.has(commissionerRoleId))) {
+      await interaction.reply({
+        content: '❌ Only commissioners can use admin commands.',
+        flags: 64 // EPHEMERAL flag
+      });
+      return;
+    }
+
+    await executeWithSafety(interaction, async (interaction) => {
+      const subcommand = interaction.options.getSubcommand();
+      
+      switch (subcommand) {
+        case 'set-channels':
+          await this.handleSetChannels(interaction);
+          break;
+        case 'post-shop':
+          await this.handlePostShop(interaction);
+          break;
+        case 'config':
+          await this.handleConfig(interaction);
+          break;
+        case 'refresh-teams':
+          await this.handleRefreshTeams(interaction);
+          break;
+        case 'unassign-team':
+          await this.handleUnassignTeam(interaction);
+          break;
+      }
+    }, { ephemeral: true });
+  },
+
+  async handleSetChannels(interaction) {
+    const tier1BiddingChannel = interaction.options.getChannel('tier1-bidding');
+    const bidWarsChannel = interaction.options.getChannel('bid-wars');
+
+    if (!tier1BiddingChannel && !bidWarsChannel) {
+      await interaction.editReply({
+        content: '❌ Please specify at least one channel to set.',
+        ephemeral: true
+      });
+      return;
+    }
+
+    const updated = [];
+
+    if (tier1BiddingChannel) {
+      config.setChannel('TIER1_BIDDING_CHANNEL_ID', tier1BiddingChannel.id);
+      updated.push(`Tier 1 Bidding: <#${tier1BiddingChannel.id}>`);
+    }
+
+    if (bidWarsChannel) {
+      config.setChannel('BID_WARS_CHANNEL_ID', bidWarsChannel.id);
+      updated.push(`Bid Wars: <#${bidWarsChannel.id}>`);
+    }
+
+    const embed = new EmbedBuilder()
+      .setTitle('✅ Channels Updated')
+      .setDescription('The following channels have been configured:')
+      .addFields({
+        name: 'Updated Channels',
+        value: updated.join('\n'),
+        inline: false
+      })
+      .setColor(0x00ff00)
+      .setTimestamp();
+
+    if (config.isTestMode()) {
+      embed.setFooter({ text: '(TEST MODE)' });
+    }
+
+    await interaction.editReply({ embeds: [embed] });
+  },
+
+  async handlePostShop(interaction) {
+    const targetChannel = interaction.options.getChannel('channel');
+    const channelId = targetChannel?.id || config.getChannel('DEV_SHOP_CHANNEL_ID');
+    
+    if (!channelId) {
+      await interaction.editReply({
+        content: '❌ No dev shop channel configured. Please specify a channel or set the DEV_SHOP_CHANNEL_ID environment variable.',
+        ephemeral: true
+      });
+      return;
+    }
+
+    const channel = interaction.guild.channels.cache.get(channelId);
+    if (!channel) {
+      await interaction.editReply({
+        content: '❌ Channel not found.',
+        ephemeral: true
+      });
+      return;
+    }
+
+    // Create comprehensive dev shop overview
+    const embed = new EmbedBuilder()
+      .setTitle('🏪 Dev Shop - Madden Franchise Upgrades')
+      .setDescription('Welcome to the Dev Shop! Purchase upgrades for your team based on your tier.')
+      .setColor(0x00ff00);
+
+    // Add tier information
+    embed.addFields(
+      {
+        name: '📊 Tier System',
+        value: '• **T1**: Premium teams (limited items)\n• **T2**: Competitive teams\n• **T3**: Solid teams\n• **T4**: Development teams (most items)',
+        inline: false
+      },
+      {
+        name: '💡 How to Use',
+        value: '• Use `/shop view` to see your catalog\n• Use `/shop buy` to purchase items\n• Use `/shop buy-all` for 25% discount\n• Use `/shop limits` to check allowances',
+        inline: false
+      },
+      {
+        name: '🎁 Special Offers',
+        value: '• **Buy All Package**: 25% off all tier items\n• **QB 90 XF Package**: Once per team per season\n• **Speed Boost**: Max 2 players per team',
+        inline: false
+      }
+    );
+
+    // Add item categories
+    const categories = {
+      'Elite Upgrades': ['QB_90_XF', 'XF_95', 'X_FACTOR'],
+      'Player Abilities': ['SS_85', 'ROUTE_TECH_OR_ONE_STEP', 'SS_ABILITIES', 'ROOKIE_SS', 'KICKER_SS_85'],
+      'Development': ['SPEED_PLUS3', 'NP', 'AGE_MINUS_1']
+    };
+
+    Object.entries(categories).forEach(([categoryName, itemKeys]) => {
+      const items = itemKeys.map(key => {
+        const item = DEVSHOP_CATALOG.items.find(i => i.key === key);
+        return item ? `• ${item.label} - $${item.price}` : '';
+      }).filter(Boolean);
+
+      if (items.length > 0) {
+        embed.addFields({
+          name: categoryName,
+          value: items.join('\n'),
+          inline: true
+        });
+      }
+    });
+
+    if (config.isTestMode()) {
+      embed.setFooter({ text: '(TEST MODE)' });
+    }
+
+    // Add buttons for quick access
+    const row = new ActionRowBuilder()
+      .addComponents(
+        new ButtonBuilder()
+          .setCustomId('devshop_view_catalog')
+          .setLabel('View Catalog')
+          .setStyle(ButtonStyle.Primary)
+          .setEmoji('👀'),
+        new ButtonBuilder()
+          .setCustomId('devshop_check_limits')
+          .setLabel('Check Limits')
+          .setStyle(ButtonStyle.Secondary)
+          .setEmoji('📊'),
+        new ButtonBuilder()
+          .setCustomId('devshop_buy_all')
+          .setLabel('Buy All (25% off)')
+          .setStyle(ButtonStyle.Success)
+          .setEmoji('🎁')
+      );
+
+    try {
+      // Check for existing dev shop message and update it
+      const messages = await channel.messages.fetch({ limit: 20 });
+      const existingMessage = messages.find(m => 
+        m.author.id === interaction.guild.client.user.id && 
+        m.embeds.length > 0 && 
+        m.embeds[0].title?.includes('Dev Shop')
+      );
+
+      if (existingMessage) {
+        await existingMessage.edit({
+          embeds: [embed],
+          components: [row]
+        });
+        await interaction.editReply({
+          content: `✅ Dev Shop overview updated in <#${channelId}>`,
+          ephemeral: true
+        });
+      } else {
+        await channel.send({
+          embeds: [embed],
+          components: [row]
+        });
+        await interaction.editReply({
+          content: `✅ Dev Shop overview posted in <#${channelId}>`,
+          ephemeral: true
+        });
+      }
+    } catch (error) {
+      console.error('Error posting dev shop:', error);
+      await interaction.editReply({
+        content: '❌ Failed to post dev shop overview. Check bot permissions.',
+        ephemeral: true
+      });
+    }
+  },
+
+  async handleConfig(interaction) {
+    const embed = new EmbedBuilder()
+      .setTitle('⚙️ Bot Configuration')
+      .setColor(0x0099ff);
+
+    // Environment info
+    embed.addFields({
+      name: '🔧 Environment',
+      value: `Test Mode: ${config.isTestMode() ? '✅ Enabled' : '❌ Disabled'}`,
+      inline: false
+    });
+
+    // Channel configuration
+    const channels = [
+      { name: 'Rules', key: 'LG_RULES_CHANNEL_ID' },
+      { name: 'Chat', key: 'LG_CHAT_CHANNEL_ID' },
+      { name: 'Dev Shop', key: 'DEV_SHOP_CHANNEL_ID' },
+      { name: 'Receipts', key: 'RECEIPTS_CHANNEL_ID' },
+      { name: 'Pot Totals', key: 'POT_TOTALS_CHANNEL_ID' },
+      { name: 'Team Tier', key: 'TEAM_TIER_CHANNEL_ID' },
+      { name: 'Team List', key: 'TEAM_LIST_CHANNEL_ID' },
+      { name: 'Tier 1 Bidding', key: 'TIER1_BIDDING_CHANNEL_ID' },
+      { name: 'Bid Wars', key: 'BID_WARS_CHANNEL_ID' }
+    ];
+
+    const channelList = channels.map(channel => {
+      const id = config.getChannel(channel.key);
+      return `• **${channel.name}**: ${id ? `<#${id}>` : '❌ Not set'}`;
+    }).join('\n');
+
+    embed.addFields({
+      name: '📺 Channels',
+      value: channelList,
+      inline: false
+    });
+
+    // Role configuration
+    const commissionerRoleId = config.getCommissionerRoleId();
+    embed.addFields({
+      name: '👑 Roles',
+      value: `• **Commissioner**: ${commissionerRoleId ? `<@&${commissionerRoleId}>` : '❌ Not set'}`,
+      inline: false
+    });
+
+    embed.setTimestamp();
+
+    await interaction.editReply({ embeds: [embed] });
+  },
+
+  async handleRefreshTeams(interaction) {
+    try {
+      const success = await teamListService.postTeamList(interaction.guild);
+      
+      if (success) {
+        const embed = new EmbedBuilder()
+          .setTitle('✅ Team List Refreshed')
+          .setDescription('The team list display has been updated with current availability.')
+          .setColor(0x00ff00)
+          .setTimestamp();
+
+        if (config.isTestMode()) {
+          embed.setFooter({ text: '(TEST MODE)' });
+        }
+
+        await interaction.editReply({ embeds: [embed] });
+      } else {
+        await interaction.editReply({
+          content: '❌ Failed to refresh team list. Check that the TEAM_LIST_CHANNEL_ID is configured and the bot has permissions.',
+          ephemeral: true
+        });
+      }
+    } catch (error) {
+      console.error('Error refreshing team list:', error);
+      await interaction.editReply({
+        content: '❌ An error occurred while refreshing the team list.',
+        ephemeral: true
+      });
+    }
+  },
+
+  async handleUnassignTeam(interaction) {
+    const targetUser = interaction.options.getUser('user');
+    const reason = interaction.options.getString('reason') || 'No reason provided';
+
+    try {
+      // Get current team ownership
+      const userTeam = teamService.getUserTeam(targetUser.id);
+      
+      if (!userTeam) {
+        await interaction.editReply({
+          content: `❌ <@${targetUser.id}> doesn't currently own any team.`,
+          ephemeral: true
+        });
+        return;
+      }
+
+      // Remove team from user
+      const success = await teamService.unassignTeam(targetUser.id, interaction.guild);
+      
+      if (success) {
+        // Create confirmation embed
+        const embed = new EmbedBuilder()
+          .setTitle('✅ Team Unassigned')
+          .setColor(0x00ff00)
+          .addFields(
+            { name: 'User', value: `<@${targetUser.id}>`, inline: true },
+            { name: 'Team Removed', value: userTeam, inline: true },
+            { name: 'Reason', value: reason, inline: false },
+            { name: 'Admin', value: `<@${interaction.user.id}>`, inline: true }
+          )
+          .setTimestamp();
+
+        if (config.isTestMode()) {
+          embed.setFooter({ text: '(TEST MODE)' });
+        }
+
+        await interaction.editReply({ embeds: [embed] });
+
+        // Log to chat channel
+        const chatChannelId = config.getChannel('LG_CHAT_CHANNEL_ID');
+        if (chatChannelId) {
+          const channel = interaction.guild.channels.cache.get(chatChannelId);
+          if (channel) {
+            const logEmbed = new EmbedBuilder()
+              .setTitle('⚠️ Team Unassigned by Admin')
+              .setColor(0xff9900)
+              .addFields(
+                { name: 'User', value: `<@${targetUser.id}>`, inline: true },
+                { name: 'Team', value: userTeam, inline: true },
+                { name: 'Admin', value: `<@${interaction.user.id}>`, inline: true },
+                { name: 'Reason', value: reason, inline: false }
+              )
+              .setTimestamp();
+
+            if (config.isTestMode()) {
+              logEmbed.setFooter({ text: '(TEST MODE)' });
+            }
+
+            await channel.send({ embeds: [logEmbed] });
+          }
+        }
+
+        // Refresh team list
+        await teamListService.postTeamList(interaction.guild);
+        
+      } else {
+        await interaction.editReply({
+          content: `❌ Failed to unassign team from <@${targetUser.id}>. Please try again.`,
+          ephemeral: true
+        });
+      }
+    } catch (error) {
+      console.error('Error unassigning team:', error);
+      await interaction.editReply({
+        content: '❌ An error occurred while unassigning the team.',
+        ephemeral: true
+      });
+    }
+  },
+
+  // Button interaction handlers for dev shop buttons
+  async handleDevShopButton(interaction) {
+    if (!interaction.customId.startsWith('devshop_')) return;
+
+    const deferred = await safeDeferReply(interaction, { ephemeral: true });
+    if (!deferred) return;
+    
+    try {
+      const action = interaction.customId.split('_')[1];
+
+      if (action === 'view_catalog') {
+        // Trigger shop view command
+        const shopCommand = require('./shop');
+        
+        // Mock the options for shop view
+        const mockInteraction = {
+          ...interaction,
+          options: {
+            getSubcommand: () => 'view'
+          }
+        };
+
+        try {
+          await shopCommand.execute(mockInteraction);
+        } catch (error) {
+          await interaction.editReply({
+            content: '❌ Please use `/shop view` to see your catalog.'
+          });
+        }
+      } else {
+        await interaction.editReply({
+          content: `Use \`/shop ${action === 'check_limits' ? 'limits' : action.replace('_', '-')}\` to access this feature.`
+        });
+      }
+    } catch (error) {
+      console.error('Error in dev shop button handler:', error);
+      await interaction.editReply({
+        content: 'An error occurred while processing this button interaction.'
+      });
+    }
+  }
+};
