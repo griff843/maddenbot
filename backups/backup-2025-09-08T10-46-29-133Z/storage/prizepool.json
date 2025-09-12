@@ -1,0 +1,75 @@
+{
+  "total": 330,
+  "contributions": [
+    {
+      "userId": "471717996856082442",
+      "amount": 15,
+      "reason": "Team Claim",
+      "teamKey": "Jets",
+      "timestamp": 1757089053612
+    },
+    {
+      "userId": "471717996856082442",
+      "amount": 30,
+      "reason": "Team Claim",
+      "teamKey": "Colts",
+      "timestamp": 1757089912251
+    },
+    {
+      "userId": "471717996856082442",
+      "amount": 40,
+      "reason": "Team Claim",
+      "teamKey": "Cowboys",
+      "timestamp": 1757092376560
+    },
+    {
+      "userId": "471717996856082442",
+      "amount": 40,
+      "reason": "Team Claim",
+      "teamKey": "Dolphins",
+      "timestamp": 1757170043342
+    },
+    {
+      "userId": "471717996856082442",
+      "amount": 15,
+      "reason": "Team Claim",
+      "teamKey": "Bears",
+      "timestamp": 1757171574670
+    },
+    {
+      "userId": "471717996856082442",
+      "amount": 30,
+      "reason": "Team Claim",
+      "teamKey": "Broncos",
+      "timestamp": 1757178300584
+    },
+    {
+      "userId": "471717996856082442",
+      "amount": 40,
+      "reason": "Team Claim",
+      "teamKey": "Bills",
+      "timestamp": 1757178588173
+    },
+    {
+      "userId": "1229126755890233452",
+      "amount": 40,
+      "reason": "Team Claim",
+      "teamKey": "49ers",
+      "timestamp": 1757179938642
+    },
+    {
+      "userId": "1229126755890233452",
+      "amount": 40,
+      "reason": "Team Claim",
+      "teamKey": "Seahawks",
+      "timestamp": 1757180813317
+    },
+    {
+      "userId": "1304422055323762692",
+      "amount": 40,
+      "reason": "Team Claim",
+      "teamKey": "Commanders",
+      "timestamp": 1757208305302
+    }
+  ]
+}

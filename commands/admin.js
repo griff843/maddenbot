@@ -28,6 +28,11 @@ module.exports = {
     )
     .addSubcommand(subcommand =>
       subcommand
+        .setName('dashboard')
+        .setDescription('View commissioner dashboard with pending approvals and stats')
+    )
+    .addSubcommand(subcommand =>
+      subcommand
         .setName('post-shop')
         .setDescription('Post or refresh the Dev Shop overview embed')
         .addChannelOption(option =>
@@ -61,6 +66,40 @@ module.exports = {
           option
             .setName('reason')
             .setDescription('Reason for unassigning the team')
+            .setRequired(false)
+        )
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('cancel-claim')
+        .setDescription('Cancel any user\'s pending team claim')
+        .addUserOption(option =>
+          option
+            .setName('user')
+            .setDescription('User whose claim to cancel')
+            .setRequired(true)
+        )
+        .addStringOption(option =>
+          option
+            .setName('team')
+            .setDescription('Team name to cancel claim for')
+            .setRequired(false)
+        )
+        .addStringOption(option =>
+          option
+            .setName('reason')
+            .setDescription('Reason for canceling the claim')
+            .setRequired(false)
+        )
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('cleanup-orders')
+        .setDescription('Clean up duplicate orders and pending claims')
+        .addBooleanOption(option =>
+          option
+            .setName('dry-run')
+            .setDescription('Show what would be cleaned without making changes')
             .setRequired(false)
         )
     ),
@@ -101,6 +140,9 @@ module.exports = {
         case 'set-channels':
           await this.handleSetChannels(interaction);
           break;
+        case 'dashboard':
+          await this.handleDashboard(interaction);
+          break;
         case 'post-shop':
           await this.handlePostShop(interaction);
           break;
@@ -112,6 +154,12 @@ module.exports = {
           break;
         case 'unassign-team':
           await this.handleUnassignTeam(interaction);
+          break;
+        case 'cancel-claim':
+          await this.handleCancelClaim(interaction);
+          break;
+        case 'cleanup-orders':
+          await this.handleCleanupOrders(interaction);
           break;
       }
     }, { ephemeral: true });
@@ -477,15 +525,448 @@ module.exports = {
             content: '❌ Please use `/shop view` to see your catalog.'
           });
         }
+      } else if (action === 'check_limits') {
+        await this.showTierAllowances(interaction);
       } else {
         await interaction.editReply({
-          content: `Use \`/shop ${action === 'check_limits' ? 'limits' : action.replace('_', '-')}\` to access this feature.`
+          content: `Use \`/shop ${action.replace('_', '-')}\` to access this feature.`
         });
       }
     } catch (error) {
       console.error('Error in dev shop button handler:', error);
       await interaction.editReply({
         content: 'An error occurred while processing this button interaction.'
+      });
+    }
+  },
+
+  async showTierAllowances(interaction) {
+    const embed = new EmbedBuilder()
+      .setTitle('📊 Tier Upgrade Allowances')
+      .setDescription('Maximum upgrades allowed per tier each season')
+      .setColor(0x0099ff);
+
+    // Create tier allowance display
+    const tierData = {
+      'T1 (Premium Teams)': [
+        '• 85 Superstar: **1**',
+        '• Route Tech/One Step: **1**', 
+        '• X-Factor: **1**',
+        '• 2 SS Abilities: **1**',
+        '• Rookie Superstar: **1**',
+        '• Normal Progression: **10 points**',
+        '• Kicker 85 SS: **1**',
+        '• Age Reduction: **20 years**',
+        '• 95 X-Factor: **0** ❌'
+      ],
+      'T2 (Competitive Teams)': [
+        '• 85 Superstar: **1**',
+        '• Route Tech/One Step: **1**',
+        '• X-Factor: **1**',
+        '• 2 SS Abilities: **1**',
+        '• Rookie Superstar: **1**',
+        '• Normal Progression: **15 points**',
+        '• Kicker 85 SS: **1**',
+        '• Age Reduction: **20 years**',
+        '• 95 X-Factor: **1**'
+      ],
+      'T3 (Solid Teams)': [
+        '• 85 Superstar: **2**',
+        '• Route Tech/One Step: **1**',
+        '• X-Factor: **2**',
+        '• 2 SS Abilities: **1**',
+        '• Rookie Superstar: **1**',
+        '• Normal Progression: **20 points**',
+        '• Kicker 85 SS: **1**',
+        '• Age Reduction: **20 years**',
+        '• 95 X-Factor: **1**'
+      ],
+      'T4 (Development Teams)': [
+        '• 85 Superstar: **2**',
+        '• Route Tech/One Step: **1**',
+        '• X-Factor: **2**',
+        '• 2 SS Abilities: **1**',
+        '• Rookie Superstar: **1**',
+        '• Normal Progression: **25 points**',
+        '• Kicker 85 SS: **1**',
+        '• Age Reduction: **20 years**',
+        '• 95 X-Factor: **2**'
+      ]
+    };
+
+    Object.entries(tierData).forEach(([tierName, items]) => {
+      embed.addFields({
+        name: tierName,
+        value: items.join('\n'),
+        inline: true
+      });
+    });
+
+    // Add universal items (available to all tiers)
+    embed.addFields({
+      name: '🌟 Universal Items (All Tiers)',
+      value: '• QB Package (90 OVR + X-Factor): **1 per team per season**\n• +3 Speed: **2 players max per team**',
+      inline: false
+    });
+
+    embed.addFields({
+      name: '💡 Tips',
+      value: '• Use `/shop view` to see your specific catalog\n• Unused allowances don\'t carry over to next season\n• Buy All package gives 25% discount on remaining items',
+      inline: false
+    });
+
+    embed.setFooter({ text: 'Allowances reset each season' });
+    embed.setTimestamp();
+
+    if (config.isTestMode()) {
+      embed.setFooter({ text: '(TEST MODE) - Allowances reset each season' });
+    }
+
+    await interaction.editReply({ embeds: [embed] });
+  },
+
+  /**
+   * Commissioner dashboard with pending approvals and system stats
+   */
+  async handleDashboard(interaction) {
+    const { loadData } = require('../services/storage');
+    const walletService = require('../services/wallet');
+    
+    try {
+      // Get pending orders
+      const orders = loadData('orders') || [];
+      const pendingOrders = orders.filter(order => order.status === 'pending');
+      
+      // Get recent activity
+      const recentOrders = orders.slice(-5).reverse();
+      
+      // Get prize pool info
+      const prizePoolTotal = walletService.getPrizePoolTotal();
+      const recentContributions = walletService.getRecentContributions(3);
+      
+      // Get team stats
+      const teams = loadData('teams') || {};
+      const totalTeams = Object.keys(teams).length;
+      
+      // Get user stats
+      const users = loadData('users') || {};
+      const totalUsers = Object.keys(users).length;
+      
+      const embed = new EmbedBuilder()
+        .setTitle('📊 Commissioner Dashboard')
+        .setColor(0x00FF00)
+        .setTimestamp();
+      
+      // System stats
+      embed.addFields({
+        name: '📈 System Stats',
+        value: `👥 Total Users: ${totalUsers}\n🏈 Teams Owned: ${totalTeams}\n💰 Prize Pool: $${prizePoolTotal}`,
+        inline: true
+      });
+      
+      // Pending orders
+      if (pendingOrders.length > 0) {
+        const pendingText = pendingOrders
+          .slice(0, 5)
+          .map(order => {
+            const amount = order.totalAmount || order.amount || 0;
+            return `${order.id}: $${amount} - ${order.description || 'Unknown'}`;
+          })
+          .join('\n');
+        
+        embed.addFields({
+          name: `⏳ Pending Orders (${pendingOrders.length})`,
+          value: pendingText || 'None',
+          inline: false
+        });
+      } else {
+        embed.addFields({
+          name: '✅ Pending Orders',
+          value: 'No pending orders',
+          inline: false
+        });
+      }
+      
+      // Recent activity
+      if (recentOrders.length > 0) {
+        const recentText = recentOrders
+          .map(order => {
+            const status = order.status === 'fulfilled' ? '✅' : 
+                         order.status === 'paid' ? '💳' : 
+                         order.status === 'pending' ? '⏳' : '❓';
+            const amount = order.totalAmount || order.amount || 0;
+            return `${status} $${amount} - ${order.description || 'Unknown'}`;
+          })
+          .join('\n');
+        
+        embed.addFields({
+          name: '🕐 Recent Orders',
+          value: recentText,
+          inline: false
+        });
+      }
+      
+      // Recent contributions
+      if (recentContributions.length > 0) {
+        const contribText = recentContributions
+          .map(contrib => `<@${contrib.userId}>: $${contrib.amount} (${contrib.reason})`)
+          .join('\n');
+        
+        embed.addFields({
+          name: '💰 Recent Contributions',
+          value: contribText,
+          inline: false
+        });
+      }
+      
+      // Quick actions buttons
+      const row = new ActionRowBuilder()
+        .addComponents(
+          new ButtonBuilder()
+            .setCustomId('admin_refresh_dashboard')
+            .setLabel('Refresh')
+            .setStyle(ButtonStyle.Secondary)
+            .setEmoji('🔄'),
+          new ButtonBuilder()
+            .setCustomId('admin_backup_now')
+            .setLabel('Create Backup')
+            .setStyle(ButtonStyle.Primary)
+            .setEmoji('💾')
+        );
+      
+      await interaction.editReply({
+        embeds: [embed],
+        components: [row],
+        ephemeral: true
+      });
+      
+    } catch (error) {
+      console.error('Error generating dashboard:', error);
+      await interaction.editReply({
+        content: '❌ Failed to generate dashboard. Please try again.',
+        ephemeral: true
+      });
+    }
+  },
+
+  async handleCancelClaim(interaction) {
+    const targetUser = interaction.options.getUser('user');
+    const teamName = interaction.options.getString('team');
+    const reason = interaction.options.getString('reason') || 'Commissioner cancellation';
+    
+    try {
+      const { PaymentApprovalService } = require('../services/payment-approval');
+      const { UnifiedPaymentService } = require('../services/payments/unified-payment-service');
+      const TeamClaimManager = require('../services/team-claim-manager');
+      const approvalService = new PaymentApprovalService();
+      const paymentService = new UnifiedPaymentService();
+      
+      // Find user's pending claims/orders in unified system
+      const userOrders = await paymentService.getUserOrders(targetUser.id);
+      const pendingTeamClaims = userOrders.filter(o => 
+        o.type === 'team_claim' && 
+        o.status === 'pending' &&
+        (!teamName || o.teamId.toLowerCase() === teamName.toLowerCase())
+      );
+      
+      const pendingApprovals = approvalService.getPendingApprovals().filter(a => 
+        a.userId === targetUser.id &&
+        a.itemType === 'team_claim' &&
+        (!teamName || a.teamId?.toLowerCase() === teamName.toLowerCase())
+      );
+      
+      // Check TeamClaimManager for pending claims (legacy system)
+      const teamClaimManagerClaims = [];
+      if (teamName) {
+        // Check specific team
+        const pendingClaim = TeamClaimManager.getPendingClaimByTeam(teamName);
+        if (pendingClaim && pendingClaim.userId === targetUser.id) {
+          teamClaimManagerClaims.push(pendingClaim);
+        }
+      } else {
+        // Check all user's pending claims
+        const userPendingClaim = TeamClaimManager.getUserPendingClaim(targetUser.id);
+        if (userPendingClaim) {
+          teamClaimManagerClaims.push(userPendingClaim);
+        }
+      }
+      
+      const totalPendingItems = pendingTeamClaims.length + pendingApprovals.length + teamClaimManagerClaims.length;
+      
+      if (totalPendingItems === 0) {
+        await interaction.editReply({
+          content: `❌ No pending team claims found for <@${targetUser.id}>${teamName ? ` for team ${teamName}` : ''}`,
+          ephemeral: true
+        });
+        return;
+      }
+      
+      let cancelledCount = 0;
+      
+      // Cancel pending orders
+      for (const order of pendingTeamClaims) {
+        await paymentService.updateOrderStatus(order.id, 'cancelled', {
+          reason: reason,
+          cancelledBy: interaction.user.id
+        });
+        cancelledCount++;
+      }
+      
+      // Cancel pending approvals
+      for (const approval of pendingApprovals) {
+        await approvalService.handleApproval(approval.id, 'rejected', interaction.user.id, 
+          interaction.user.displayName || interaction.user.username);
+        cancelledCount++;
+      }
+      
+      // Cancel TeamClaimManager pending claims
+      for (const claim of teamClaimManagerClaims) {
+        const success = TeamClaimManager.cancelClaim(claim.id);
+        if (success) {
+          cancelledCount++;
+          console.log(`🏈 Cancelled TeamClaimManager claim ${claim.id} for ${claim.teamName} by admin ${interaction.user.id}`);
+        }
+      }
+      
+      // Legacy cleanup (keeping for any missed edge cases)
+      if (teamName) {
+        const { loadData, saveData } = require('../services/storage');
+        const pendingClaims = loadData('pending-claims') || {};
+        
+        const claimKeys = Object.keys(pendingClaims).filter(key => {
+          const claim = pendingClaims[key];
+          return claim.userId === targetUser.id && claim.teamName.toLowerCase() === teamName.toLowerCase();
+        });
+        
+        claimKeys.forEach(key => delete pendingClaims[key]);
+        if (claimKeys.length > 0) {
+          saveData('pending-claims', pendingClaims);
+          console.log(`🧹 Legacy cleanup: removed ${claimKeys.length} claims from pending-claims.json`);
+        }
+      }
+      
+      const embed = new EmbedBuilder()
+        .setTitle('✅ Claim Cancelled')
+        .setColor(0x00ff00)
+        .addFields(
+          { name: '👤 User', value: `<@${targetUser.id}>`, inline: true },
+          { name: '🏈 Team', value: teamName || 'All teams', inline: true },
+          { name: '📋 Cancelled Items', value: `${cancelledCount} orders/approvals`, inline: true },
+          { name: '📝 Reason', value: reason, inline: false },
+          { name: '👑 Cancelled By', value: interaction.user.displayName || interaction.user.username, inline: true }
+        )
+        .setTimestamp();
+      
+      await interaction.editReply({
+        embeds: [embed],
+        ephemeral: true
+      });
+      
+      console.log(`🏈 Commissioner ${interaction.user.id} cancelled claim for ${targetUser.id} - ${teamName || 'all teams'}: ${reason}`);
+      
+    } catch (error) {
+      console.error('Error cancelling claim:', error);
+      await interaction.editReply({
+        content: '❌ Failed to cancel claim. Please try again.',
+        ephemeral: true
+      });
+    }
+  },
+
+  async handleCleanupOrders(interaction) {
+    const dryRun = interaction.options.getBoolean('dry-run') || false;
+    
+    try {
+      const { PaymentApprovalService } = require('../services/payment-approval');
+      const { UnifiedPaymentService } = require('../services/payments/unified-payment-service');
+      const approvalService = new PaymentApprovalService();
+      const paymentService = new UnifiedPaymentService();
+      
+      if (dryRun) {
+        // Analyze what would be cleaned up
+        const allOrders = await paymentService.getOrdersByStatus('pending');
+        const teamClaimOrders = allOrders.filter(o => o.type === 'team_claim');
+        
+        // Group by user + team to find duplicates
+        const orderGroups = {};
+        teamClaimOrders.forEach(order => {
+          const key = `${order.userId}_${order.teamId}`;
+          if (!orderGroups[key]) orderGroups[key] = [];
+          orderGroups[key].push(order);
+        });
+        
+        const duplicateGroups = Object.entries(orderGroups).filter(([key, orders]) => orders.length > 1);
+        const totalDuplicates = duplicateGroups.reduce((sum, [key, orders]) => sum + (orders.length - 1), 0);
+        
+        const embed = new EmbedBuilder()
+          .setTitle('🔍 Cleanup Analysis (Dry Run)')
+          .setColor(0xffaa00)
+          .addFields(
+            { name: '📊 Total Orders', value: `${teamClaimOrders.length}`, inline: true },
+            { name: '📋 Duplicate Groups', value: `${duplicateGroups.length}`, inline: true },
+            { name: '🗑️ Orders to Remove', value: `${totalDuplicates}`, inline: true }
+          )
+          .setTimestamp();
+        
+        if (duplicateGroups.length > 0) {
+          const exampleText = duplicateGroups.slice(0, 5).map(([key, orders]) => {
+            const [userId, teamId] = key.split('_');
+            return `• <@${userId}> - ${teamId}: ${orders.length} orders`;
+          }).join('\n');
+          
+          embed.addFields({
+            name: '📋 Example Duplicates',
+            value: exampleText + (duplicateGroups.length > 5 ? `\n... and ${duplicateGroups.length - 5} more` : ''),
+            inline: false
+          });
+        }
+        
+        embed.addFields({
+          name: '🛠️ Next Steps',
+          value: 'Run `/admin cleanup-orders` without dry-run to perform cleanup',
+          inline: false
+        });
+        
+        await interaction.editReply({
+          embeds: [embed],
+          ephemeral: true
+        });
+        
+      } else {
+        // Actually perform the cleanup
+        const result = await approvalService.cleanupDuplicateOrders();
+        
+        const embed = new EmbedBuilder()
+          .setTitle(result.success ? '✅ Cleanup Complete' : '❌ Cleanup Failed')
+          .setColor(result.success ? 0x00ff00 : 0xff0000)
+          .setTimestamp();
+        
+        if (result.success) {
+          embed.addFields(
+            { name: '🗑️ Orders Cleaned', value: `${result.cleanedCount}`, inline: true },
+            { name: '👑 Cleaned By', value: interaction.user.displayName || interaction.user.username, inline: true }
+          );
+        } else {
+          embed.addFields({
+            name: '❌ Error',
+            value: result.error || 'Unknown error occurred',
+            inline: false
+          });
+        }
+        
+        await interaction.editReply({
+          embeds: [embed],
+          ephemeral: true
+        });
+        
+        console.log(`🧹 Commissioner ${interaction.user.id} ran order cleanup: ${result.cleanedCount || 0} orders cleaned`);
+      }
+      
+    } catch (error) {
+      console.error('Error during cleanup:', error);
+      await interaction.editReply({
+        content: '❌ Failed to perform cleanup. Please try again.',
+        ephemeral: true
       });
     }
   }

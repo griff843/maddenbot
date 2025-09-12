@@ -1,0 +1,69 @@
+{
+  "1415743369233039540": {
+    "id": "75eb0694-1911-4020-82f9-254fbb70587c",
+    "threadId": "1415743369233039540",
+    "teamName": "Packers",
+    "phase": "ACTIVE_BIDDING",
+    "startingBid": 55,
+    "currentBid": 65,
+    "currentBidder": "471717996856082442",
+    "lastBidAt": 1757610333398,
+    "bidHistory": [
+      {
+        "userId": "471717996856082442",
+        "amount": 55,
+        "timestamp": 1757609925260,
+        "phase": "ACTIVE_BIDDING",
+        "bidId": "8015c68f-051e-4eec-ab59-f5a9deafe3ed"
+      },
+      {
+        "userId": "1229126755890233452",
+        "amount": 60,
+        "timestamp": 1757610286311,
+        "phase": "ACTIVE_BIDDING",
+        "demoMode": true
+      },
+      {
+        "userId": "471717996856082442",
+        "amount": 65,
+        "timestamp": 1757610333398,
+        "phase": "ACTIVE_BIDDING",
+        "demoMode": true
+      }
+    ],
+    "createdAt": 1757609925256,
+    "lastUpdated": 1757610333399,
+    "windowStarted": null,
+    "windowEnded": null,
+    "dailyExtensions": {
+      "Thu Sep 11 2025": 0
+    },
+    "totalExtensions": 0,
+    "sealedBiddingStarted": null,
+    "sealedBiddingEnds": null,
+    "sealedBidders": [],
+    "sealedBids": [],
+    "winner": null,
+    "winningBid": 0,
+    "paymentDeadline": null,
+    "paymentReceived": false,
+    "paidBy": null,
+    "paidAmount": 0,
+    "paidAt": null,
+    "runnerUpOfferedTo": null,
+    "runnerUpOfferPrice": 0,
+    "runnerUpDeadline": null,
+    "lightningStarted": null,
+    "lightningEnds": null,
+    "lightningParticipants": [],
+    "completedAt": null,
+    "completionReason": null,
+    "participants": [
+      "471717996856082442"
+    ],
+    "notificationsSent": {},
+    "adminActions": [],
+    "errorLog": [],
+    "demoMode": true
+  }
+}

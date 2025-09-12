@@ -1,0 +1,46 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2025-09-08T20:00:00.000Z",
+  "sections": {
+    "gameplay": {
+      "title": "Gameplay Rules",
+      "content": "**Prohibited Actions:**\n• Quieting down crowd during motion plays to glitch out defense is banned\n• QB pump fake banned\n• CUSTOMS = BANNED. If caught in custom, opponent can dashboard and receive FW\n• Do not change your player's hand\n• Do not change your player's name\n\n**Conceding Rules:**\n• You may concede when down 28+ points after the second half\n• Get approval before conceding\n• Conceding without approval (2nd half) = 2 strikes\n\n**Game Management:**\n• Decline first Delay of Game\n• No onside kicks in 1st half\n• No onside unless down by 7 or more\n• No Chew Clock until 2 mins left in 4th\n\n**Punt / 4th Down Rules:**\n• Must punt if more than 4th & 3 unless across the 50 or down by 7 or more\n• 4th quarter: anything goes\n\n**Disconnection Policy:**\n• If game disconnects, recreate and play from point of disconnection",
+      "order": 1
+    },
+    "streaming": {
+      "title": "Streaming Guidelines",
+      "content": "**Streaming Requirements:**\n• AWAY team must stream GOTW and playoffs\n• Failure to stream = FW for opponent\n• If game is played with no stream, away team loses dev",
+      "order": 2
+    },
+    "trades": {
+      "title": "Trade Regulations",
+      "content": "**Trade Approval Process:**\n• All trades must be approved by majority vote of the trade committee\n• Every trade must have 4 trade-approval reactions to be validated\n• Once a trade has 4 reactions, you are locked in\n\n**Trade Rules & Limits:**\n• Trade Deadline is Week 17\n• Unlimited number of trades\n• No trading with CPU\n\n**Prohibited:**\n• No paying for trades\n• If caught, all parties involved will be banned",
+      "order": 3
+    },
+    "scheduling": {
+      "title": "Sim/Scheduling Rules",
+      "content": "**Initial Contact Requirements:**\n• Each opponent MUST reach out within the first 24 hours of the 48-hour sim window\n• To claim the 24-hour rule, you must reach out at minimum 4 hours prior to the 24-hour mark\n• Players must be upfront and clear about their schedule\n• Give your availability for the whole day\n\n**Scheduling Consequences:**\n• If neither opponent reaches out, the game will be a FS\n• If neither opponent has reached out, one opponent can try scheduling at minimum 2 hours before sim to be eligible to claim win\n\n**Locked Schedule Policy:**\n• If a time is scheduled, it is expected to be locked\n• If you must reschedule you will have a 20 min window\n• If an opponent makes it clear prior to the scheduled time that is okay! Work around it!\n\n**PROOF RULE:**\n• Only messages inside the Neon-created Discord game thread count as scheduling proof\n• No other form of communication is valid",
+      "order": 4
+    },
+    "positions": {
+      "title": "Position Changes",
+      "content": "**Allowed Position Changes:**\n\n**Offense:**\n• WR → TE: 85 SPD or less\n• OL → OL (any offensive line position)\n• HB → FB\n\n**Defense:**\n• LB → SS: 89 SPD or less\n• DL → DL (any defensive line position)\n• DB → DB (defensive backs)\n• LB → LB (linebacker positions)\n\n**Special Teams:**\n• K ↔ P (kicker and punter interchangeable)\n\n**Prohibited:**\n• NO CB → SAFETIES",
+      "order": 5
+    },
+    "administration": {
+      "title": "League Operations & Administration",
+      "content": "**Advance Schedule:**\n• **Weeks 1-10**: 48 Hours\n• **Weeks 11-18**: 24 Hours\n• 48-hour advance unless all games are played\n\n**Key Deadlines:**\n• **Trade Deadline**: Week 17\n• Dev Shop closes once playoffs start\n\n**Financial Policies:**\n• Once the league has started, under no circumstances can you get a refund\n• No selling teams after Week 1\n• No buying FW's\n\n**Player Management:**\n• No edits to players' height, weight, age, etc.\n• If caught you will be kicked with no refund\n• Must re-sign your players before FA\n• We do not do Untouchables",
+      "order": 6
+    },
+    "penalties": {
+      "title": "Penalties & Strike System",
+      "content": "**Strike System:**\n• Most violations result in a single strike\n• **3 strikes = removal from league**\n\n**Common Violations:**\n• Conceding without approval (2nd half) = 2 strikes\n• Failure to stream GOTW/playoffs = FW for opponent\n• Customs usage = Dashboard allowed + FW\n• Player editing = Immediate removal with no refund",
+      "order": 7
+    },
+    "bidding": {
+      "title": "Team Bidding & Acquisition",
+      "content": "**Team Pricing Structure:**\n• **Tier 1**: Bid-only (starts $50, +$5 increments, 2h timeout)\n• **Tier 2**: $40\n• **Tier 3**: $30\n• **Tier 4**: $15\n\n**Bid War Rules:**\n• If a non-Tier 1 team is contested, a bid war starts\n• Thread already created; do not change creation\n\n**Anti-Snipe Policy:**\n• Daily bidding window (7–11 PM ET by default)\n• 5-min soft-close with max 3 extensions per night\n• Unresolved auctions roll to next window\n• Then sealed max-bid if still contested\n\n**Payment Rules:**\n• Payments for winning bids must be submitted within 24 hours\n\n**If payment is not received:**\n• **Single runner-up**: Team goes to them at their last bid amount\n• **Multiple runner-ups**: Team reopens to bidding among remaining bidders (lightning window)",
+      "order": 8
+    }
+  }
+}

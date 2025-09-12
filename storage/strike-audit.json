@@ -1,0 +1,78 @@
+[
+  {
+    "id": "3SGT4L9JV",
+    "action": "STRIKE_ADDED",
+    "userId": "123456789",
+    "timestamp": "2025-09-08T16:33:56.315Z",
+    "details": {
+      "strikeId": "5VO7IQQ4F",
+      "reason": "Test strike 1",
+      "issuerId": "commissioner1",
+      "automatic": false,
+      "totalStrikes": 1
+    }
+  },
+  {
+    "id": "QOGE89KQ4",
+    "action": "STRIKE_ADDED",
+    "userId": "123456789",
+    "timestamp": "2025-09-08T16:33:56.316Z",
+    "details": {
+      "strikeId": "4VWDQBBNI",
+      "reason": "Conceded game without commissioner approval (Game: game-001)",
+      "issuerId": "SYSTEM",
+      "automatic": true,
+      "totalStrikes": 2
+    }
+  },
+  {
+    "id": "8H8QVJQEU",
+    "action": "STRIKE_ADDED",
+    "userId": "987654321",
+    "timestamp": "2025-09-08T16:33:56.321Z",
+    "details": {
+      "strikeId": "Z40RJAL9B",
+      "reason": "Conceded game without commissioner approval (Game: game-003)",
+      "issuerId": "SYSTEM",
+      "automatic": true,
+      "totalStrikes": 1
+    }
+  },
+  {
+    "id": "2TLUVLSDR",
+    "action": "STRIKE_ADDED",
+    "userId": "987654321",
+    "timestamp": "2025-09-08T16:33:56.322Z",
+    "details": {
+      "strikeId": "XMPMKCMVJ",
+      "reason": "Conceded game without commissioner approval (Game: game-003)",
+      "issuerId": "SYSTEM",
+      "automatic": true,
+      "totalStrikes": 2
+    }
+  },
+  {
+    "id": "YHCPZ2EAH",
+    "action": "STRIKE_ADDED",
+    "userId": "987654321",
+    "timestamp": "2025-09-08T16:33:56.324Z",
+    "details": {
+      "strikeId": "MUFJUB3YQ",
+      "reason": "Final strike test",
+      "issuerId": "commissioner1",
+      "automatic": false,
+      "totalStrikes": 3
+    }
+  },
+  {
+    "id": "OOA2TG20R",
+    "action": "STRIKES_CLEARED",
+    "userId": "123456789",
+    "timestamp": "2025-09-08T16:33:56.326Z",
+    "details": {
+      "clearedCount": 1,
+      "remainingStrikes": 1,
+      "clearedById": "commissioner1"
+    }
+  }
+]

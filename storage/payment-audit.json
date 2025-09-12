@@ -1,0 +1,305 @@
+[
+  {
+    "id": "e6f9ec54-dee6-4897-b5bd-dccb88cbb431",
+    "timestamp": "2025-09-12T19:06:12.039Z",
+    "orderId": "ORDER-F290UB",
+    "action": "ORDER_CREATED",
+    "userId": "471717996856082442",
+    "details": {
+      "type": "team_claim",
+      "itemKey": "team_bears",
+      "amount": 15,
+      "method": "paypal"
+    }
+  },
+  {
+    "id": "c7cd20cb-01e0-4c6e-ac33-cc516110b564",
+    "timestamp": "2025-09-12T19:06:50.429Z",
+    "orderId": "ORDER-B21FGQ",
+    "action": "ORDER_CREATED",
+    "userId": "471717996856082442",
+    "details": {
+      "type": "team_claim",
+      "itemKey": "team_bears",
+      "amount": 15,
+      "method": "zelle"
+    }
+  },
+  {
+    "id": "f222ff26-5f3e-41e0-84e1-135b6b75ead0",
+    "timestamp": "2025-09-12T19:07:27.160Z",
+    "orderId": "ORDER-9CE0T2",
+    "action": "ORDER_CREATED",
+    "userId": "471717996856082442",
+    "details": {
+      "type": "team_claim",
+      "itemKey": "team_bears",
+      "amount": 15,
+      "method": "chime"
+    }
+  },
+  {
+    "id": "1775b567-fdb9-4bb3-b88e-85cc0d0dbb18",
+    "timestamp": "2025-09-12T19:08:42.814Z",
+    "orderId": "ORDER-29436K",
+    "action": "ORDER_CREATED",
+    "userId": "471717996856082442",
+    "details": {
+      "type": "team_claim",
+      "itemKey": "team_bears",
+      "amount": 15,
+      "method": "cashapp"
+    }
+  },
+  {
+    "id": "6b4d4b7d-8dd1-48a3-814e-b26369319b62",
+    "timestamp": "2025-09-12T19:16:49.151Z",
+    "orderId": "ORDER-7FB5FV",
+    "action": "ORDER_CREATED",
+    "userId": "471717996856082442",
+    "details": {
+      "type": "team_claim",
+      "itemKey": "team_giants",
+      "amount": 30,
+      "method": "paypal"
+    }
+  },
+  {
+    "id": "0a496587-928d-4d70-9416-d1d798a92460",
+    "timestamp": "2025-09-12T19:17:53.501Z",
+    "orderId": "ORDER-CA623F",
+    "action": "ORDER_CREATED",
+    "userId": "471717996856082442",
+    "details": {
+      "type": "team_claim",
+      "itemKey": "team_giants",
+      "amount": 30,
+      "method": "zelle"
+    }
+  },
+  {
+    "id": "54e038e8-7922-4cdf-8631-d45e6e04e546",
+    "timestamp": "2025-09-12T19:25:34.106Z",
+    "orderId": "ORDER-6CB5HY",
+    "action": "ORDER_CREATED",
+    "userId": "471717996856082442",
+    "details": {
+      "type": "team_claim",
+      "itemKey": "team_giants",
+      "amount": 30,
+      "method": "paypal"
+    }
+  },
+  {
+    "id": "288f2d71-c9db-458b-ab5a-c55e71a5c7b3",
+    "timestamp": "2025-09-12T19:27:18.882Z",
+    "orderId": "ORDER-E088CF",
+    "action": "ORDER_CREATED",
+    "userId": "471717996856082442",
+    "details": {
+      "type": "team_claim",
+      "itemKey": "team_giants",
+      "amount": 30,
+      "method": "zelle"
+    }
+  },
+  {
+    "id": "4f3fbe9f-fe88-42fb-be90-9e4b38a230ad",
+    "timestamp": "2025-09-12T19:34:17.515Z",
+    "orderId": "ORDER-6CB5HY",
+    "action": "STATUS_UPDATED",
+    "userId": "system",
+    "details": {
+      "oldStatus": "pending",
+      "newStatus": "cancelled",
+      "updateData": {
+        "reason": "duplicate_cleanup_script",
+        "keptOrderId": "ORDER-E088CF",
+        "cleanedAt": "2025-09-12T19:34:17.511Z"
+      }
+    }
+  },
+  {
+    "id": "a915ebf7-ab23-4b48-be92-364b2ace6aa9",
+    "timestamp": "2025-09-12T19:34:17.521Z",
+    "orderId": "ORDER-CA623F",
+    "action": "STATUS_UPDATED",
+    "userId": "system",
+    "details": {
+      "oldStatus": "pending",
+      "newStatus": "cancelled",
+      "updateData": {
+        "reason": "duplicate_cleanup_script",
+        "keptOrderId": "ORDER-E088CF",
+        "cleanedAt": "2025-09-12T19:34:17.517Z"
+      }
+    }
+  },
+  {
+    "id": "c1023491-923b-4293-a6cd-3e016e0bd813",
+    "timestamp": "2025-09-12T19:34:17.525Z",
+    "orderId": "ORDER-7FB5FV",
+    "action": "STATUS_UPDATED",
+    "userId": "system",
+    "details": {
+      "oldStatus": "pending",
+      "newStatus": "cancelled",
+      "updateData": {
+        "reason": "duplicate_cleanup_script",
+        "keptOrderId": "ORDER-E088CF",
+        "cleanedAt": "2025-09-12T19:34:17.523Z"
+      }
+    }
+  },
+  {
+    "id": "cfdaecf2-1dc0-4265-a89f-f1f077e48df7",
+    "timestamp": "2025-09-12T20:35:14.178Z",
+    "orderId": "ORDER-E088CF",
+    "action": "STATUS_UPDATED",
+    "userId": "system",
+    "details": {
+      "oldStatus": "pending",
+      "newStatus": "cancelled",
+      "updateData": {
+        "reason": "Commissioner cancellation",
+        "cancelledBy": "471717996856082442"
+      }
+    }
+  },
+  {
+    "id": "9b05063f-cfe1-4df2-8667-1c9cc49f25e7",
+    "timestamp": "2025-09-12T20:35:14.184Z",
+    "orderId": "ORDER-CA623F",
+    "action": "STATUS_UPDATED",
+    "userId": "system",
+    "details": {
+      "oldStatus": "cancelled",
+      "newStatus": "rejected",
+      "updateData": {
+        "rejectedBy": "471717996856082442",
+        "rejectedAt": "2025-09-12T20:35:14.180Z",
+        "approvalId": "APV-MFH7ZQOW-A9Q"
+      }
+    }
+  },
+  {
+    "id": "09030249-873e-48fc-bec6-14b07b602d79",
+    "timestamp": "2025-09-12T20:35:14.196Z",
+    "orderId": "ORDER-6CB5HY",
+    "action": "STATUS_UPDATED",
+    "userId": "system",
+    "details": {
+      "oldStatus": "cancelled",
+      "newStatus": "rejected",
+      "updateData": {
+        "rejectedBy": "471717996856082442",
+        "rejectedAt": "2025-09-12T20:35:14.187Z",
+        "approvalId": "APV-MFH8987N-MRI"
+      }
+    }
+  },
+  {
+    "id": "8d1912a4-f400-4d0a-a7c9-5b560cfed564",
+    "timestamp": "2025-09-12T20:35:14.208Z",
+    "orderId": "ORDER-E088CF",
+    "action": "STATUS_UPDATED",
+    "userId": "system",
+    "details": {
+      "oldStatus": "cancelled",
+      "newStatus": "rejected",
+      "updateData": {
+        "rejectedBy": "471717996856082442",
+        "rejectedAt": "2025-09-12T20:35:14.198Z",
+        "approvalId": "APV-MFH8BGD3-KKE"
+      }
+    }
+  },
+  {
+    "id": "79a5f650-09ec-4396-8573-d7ff6edb3747",
+    "timestamp": "2025-09-12T21:04:36.623Z",
+    "orderId": "ORDER-BDDCRU",
+    "action": "ORDER_CREATED",
+    "userId": "471717996856082442",
+    "details": {
+      "type": "team_claim",
+      "itemKey": "team_bears",
+      "amount": 15,
+      "method": "paypal"
+    }
+  },
+  {
+    "id": "602d7980-80d5-49c2-958a-5819477863b2",
+    "timestamp": "2025-09-12T21:05:58.008Z",
+    "orderId": "ORDER-BDDCRU",
+    "action": "STATUS_UPDATED",
+    "userId": "system",
+    "details": {
+      "oldStatus": "pending",
+      "newStatus": "cancelled",
+      "updateData": {
+        "reason": "na",
+        "cancelledBy": "471717996856082442"
+      }
+    }
+  },
+  {
+    "id": "7082ce0c-26c7-483c-a4d7-53f9ac0bad2f",
+    "timestamp": "2025-09-12T21:05:58.014Z",
+    "orderId": "ORDER-BDDCRU",
+    "action": "STATUS_UPDATED",
+    "userId": "system",
+    "details": {
+      "oldStatus": "cancelled",
+      "newStatus": "rejected",
+      "updateData": {
+        "rejectedBy": "471717996856082442",
+        "rejectedAt": "2025-09-12T21:05:58.010Z",
+        "approvalId": "APV-MFHBSNG9-3DH"
+      }
+    }
+  },
+  {
+    "id": "d2104fad-4ecc-4119-a716-7d73dc925dda",
+    "timestamp": "2025-09-12T23:34:47.090Z",
+    "orderId": "ORDER-EB98AN",
+    "action": "ORDER_CREATED",
+    "userId": "471717996856082442",
+    "details": {
+      "type": "team_claim",
+      "itemKey": "team_commanders",
+      "amount": 40,
+      "method": "zelle"
+    }
+  },
+  {
+    "id": "ac408ff5-5af6-4a75-90a8-edf2229ac100",
+    "timestamp": "2025-09-12T23:39:46.128Z",
+    "orderId": "ORDER-EB98AN",
+    "action": "STATUS_UPDATED",
+    "userId": "system",
+    "details": {
+      "oldStatus": "pending",
+      "newStatus": "cancelled",
+      "updateData": {
+        "reason": "na",
+        "cancelledBy": "471717996856082442"
+      }
+    }
+  },
+  {
+    "id": "852abd34-e802-46de-9647-5491b049e0e7",
+    "timestamp": "2025-09-12T23:39:46.131Z",
+    "orderId": "ORDER-EB98AN",
+    "action": "STATUS_UPDATED",
+    "userId": "system",
+    "details": {
+      "oldStatus": "cancelled",
+      "newStatus": "rejected",
+      "updateData": {
+        "rejectedBy": "471717996856082442",
+        "rejectedAt": "2025-09-12T23:39:46.129Z",
+        "approvalId": "APV-MFHH5QZC-U5Z"
+      }
+    }
+  }
+]

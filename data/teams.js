@@ -210,6 +210,23 @@ const teamMetadata = {
         'Giants': 'NYG',
         'Cardinals': 'AZ',
         'Panthers': 'CAR'
+    },
+    
+    // Team emojis for enhanced display
+    emojis: {
+        // Tier 1
+        'Chiefs': '🏈', 'Bills': '🏈', 'Eagles': '🏈', 'Cowboys': '🏈',
+        '49ers': '🏈', 'Ravens': '🏈', 'Lions': '🏈', 'Dolphins': '🏈',
+        
+        // Tier 2  
+        'Bengals': '🏈', 'Texans': '🏈', 'Packers': '🏈', 'Jaguars': '🏈',
+        'Chargers': '🏈', 'Steelers': '🏈', 'Browns': '🏈', 'Falcons': '🏈',
+        'Buccaneers': '🏈', 'Rams': '🏈', 'Colts': '🏈', 'Seahawks': '🏈',
+        'Raiders': '🏈', 'Saints': '🏈', 'Vikings': '🏈', 'Titans': '🏈',
+        
+        // Tier 3
+        'Jets': '🏈', 'Broncos': '🏈', 'Commanders': '🏈', 'Bears': '🏈',
+        'Giants': '🏈', 'Panthers': '🏈', 'Cardinals': '🏈', 'Patriots': '🏈'
     }
 };
 
@@ -287,6 +304,13 @@ const teamUtils = {
      */
     getTeamLogo(teamName) {
         return teamMetadata.logos[teamName] || null;
+    },
+    
+    /**
+     * Get team emoji
+     */
+    getTeamEmoji(teamName) {
+        return teamMetadata.emojis[teamName] || '🏈';
     },
     
     /**

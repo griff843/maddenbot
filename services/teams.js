@@ -10,6 +10,15 @@ class TeamService {
   }
 
   /**
+   * Reload data from storage (for when data changes externally)
+   */
+  reloadData() {
+    this.teams = loadData('teams') || {};
+    this.users = loadData('users') || {};
+    console.log('🔄 Team service data reloaded from storage');
+  }
+
+  /**
    * Get team ownership data
    */
   getTeamOwnership() {
@@ -91,6 +100,10 @@ class TeamService {
     saveData('teams', this.teams);
     saveData('users', this.users);
 
+    // Register with enhanced bidding system for challenge period
+    const enhancedBidding = require('./enhanced-bidding');
+    await enhancedBidding.initializeChallengeperiod(teamName, userId, tierInfo.startPrice, tier, guild);
+
     // Assign role
     await this.assignTeamRole(userId, teamName, guild);
 
@@ -103,6 +116,43 @@ class TeamService {
       tier: tier,
       price: tierInfo.startPrice
     };
+  }
+
+  /**
+   * Release team ownership
+   */
+  async releaseTeam(userId, guild) {
+    const currentTeam = this.getUserTeam(userId);
+    
+    if (!currentTeam) {
+      return { success: false, error: 'You do not own any team' };
+    }
+
+    try {
+      // Remove team role
+      await this.removeTeamRole(userId, currentTeam, guild);
+      
+      // Clear ownership data
+      delete this.teams[currentTeam];
+      delete this.users[userId];
+      
+      // Save data
+      saveData('teams', this.teams);
+      saveData('users', this.users);
+      
+      // Update team list display
+      await this.refreshTeamList(guild);
+      
+      console.log(`🏈 Team released: ${currentTeam} by user ${userId}`);
+      
+      return {
+        success: true,
+        releasedTeam: currentTeam
+      };
+    } catch (error) {
+      console.error('Error releasing team:', error);
+      return { success: false, error: 'Failed to release team' };
+    }
   }
 
   /**
@@ -305,9 +355,10 @@ class TeamService {
       delete this.teams[userTeam];
       delete this.users[userId];
 
-      // Save data
+      // Save data with logging
       saveData('teams', this.teams);
       saveData('users', this.users);
+      console.log(`🏈 Team unassigned: ${userTeam} from user ${userId} - Data saved to storage`);
 
       // Update team list display
       await this.refreshTeamList(guild);

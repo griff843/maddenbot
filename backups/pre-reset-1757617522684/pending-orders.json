@@ -1,0 +1,240 @@
+[
+  {
+    "id": "1d6bb28a-9a36-49cb-9168-1e5dd1ae23d1",
+    "type": "team_claim",
+    "status": "PENDING_PAYMENT",
+    "userId": "471717996856082442",
+    "teamKey": "Bengals",
+    "teamName": "Bengals",
+    "tier": "T3",
+    "amount": 30,
+    "createdAt": "2025-09-09T17:58:25.462Z",
+    "expiresAt": "2025-09-10T17:58:25.462Z",
+    "metadata": {
+      "guildId": "1272981316979265536",
+      "channelId": "1272989494261452903",
+      "interactionId": "1415033620665733121"
+    }
+  },
+  {
+    "id": "c8510902-8dd5-4dc1-810c-ec03036d894e",
+    "type": "team_claim",
+    "status": "PENDING_PAYMENT",
+    "userId": "471717996856082442",
+    "teamKey": "Bengals",
+    "teamName": "Bengals",
+    "tier": "T3",
+    "amount": 30,
+    "createdAt": "2025-09-09T17:58:46.771Z",
+    "expiresAt": "2025-09-10T17:58:46.771Z",
+    "metadata": {
+      "guildId": "1272981316979265536",
+      "channelId": "1272989494261452903",
+      "interactionId": "1415033710109261924"
+    }
+  },
+  {
+    "id": "95f593ed-fba8-4bc0-99e9-4500b27cdd4f",
+    "type": "team_claim",
+    "status": "PENDING_PAYMENT",
+    "userId": "471717996856082442",
+    "teamKey": "Bengals",
+    "teamName": "Bengals",
+    "tier": "T3",
+    "amount": 30,
+    "createdAt": "2025-09-09T17:58:50.181Z",
+    "expiresAt": "2025-09-10T17:58:50.181Z",
+    "metadata": {
+      "guildId": "1272981316979265536",
+      "channelId": "1272989494261452903",
+      "interactionId": "1415033724738736238"
+    }
+  },
+  {
+    "id": "eec2d59a-ca8e-4103-8db2-80d078af1286",
+    "type": "team_claim",
+    "status": "PENDING_PAYMENT",
+    "userId": "471717996856082442",
+    "teamKey": "Raiders",
+    "teamName": "Raiders",
+    "tier": "T3",
+    "amount": 30,
+    "createdAt": "2025-09-09T18:36:23.403Z",
+    "expiresAt": "2025-09-10T18:36:23.403Z",
+    "metadata": {
+      "guildId": "1272981316979265536",
+      "channelId": "1272989494261452903",
+      "interactionId": "1415043175650951290"
+    }
+  },
+  {
+    "id": "9f1ce1e1-d7b2-4fde-b8e6-3d0cec161fae",
+    "type": "team_claim",
+    "status": "PENDING_PAYMENT",
+    "userId": "471717996856082442",
+    "teamKey": "Raiders",
+    "teamName": "Raiders",
+    "tier": "T3",
+    "amount": 30,
+    "createdAt": "2025-09-09T18:38:56.816Z",
+    "expiresAt": "2025-09-10T18:38:56.816Z",
+    "metadata": {
+      "guildId": "1272981316979265536",
+      "channelId": "1272989494261452903",
+      "interactionId": "1415043818373517376"
+    }
+  },
+  {
+    "id": "c12bb75b-5471-48a9-8b57-5e54185fd805",
+    "type": "team_claim",
+    "status": "PENDING_PAYMENT",
+    "userId": "471717996856082442",
+    "teamKey": "Buccaneers",
+    "teamName": "Buccaneers",
+    "tier": "T2",
+    "amount": 40,
+    "createdAt": "2025-09-10T01:11:30.359Z",
+    "expiresAt": "2025-09-11T01:11:30.359Z",
+    "metadata": {
+      "guildId": "1272981316979265536",
+      "channelId": "1272987684603953244",
+      "interactionId": "1415142610372263998"
+    }
+  },
+  {
+    "id": "371ed9aa-5901-4314-9f19-9a0594a1a49b",
+    "type": "team_claim",
+    "status": "PENDING_PAYMENT",
+    "userId": "471717996856082442",
+    "teamKey": "Buccaneers",
+    "teamName": "Buccaneers",
+    "tier": "T2",
+    "amount": 40,
+    "createdAt": "2025-09-10T01:11:33.691Z",
+    "expiresAt": "2025-09-11T01:11:33.691Z",
+    "metadata": {
+      "guildId": "1272981316979265536",
+      "channelId": "1272987684603953244",
+      "interactionId": "1415142624406540298"
+    }
+  },
+  {
+    "id": "9467ba26-0bd8-4c75-9258-6de8499bd07a",
+    "type": "team_claim",
+    "status": "PENDING_PAYMENT",
+    "userId": "471717996856082442",
+    "teamKey": "Buccaneers",
+    "teamName": "Buccaneers",
+    "tier": "T2",
+    "amount": 40,
+    "createdAt": "2025-09-10T01:11:35.029Z",
+    "expiresAt": "2025-09-11T01:11:35.029Z",
+    "metadata": {
+      "guildId": "1272981316979265536",
+      "channelId": "1272987684603953244",
+      "interactionId": "1415142629842227271"
+    }
+  },
+  {
+    "id": "bffe0707-68cd-43b5-97ad-86e45ab9be65",
+    "type": "team_claim",
+    "status": "PENDING_PAYMENT",
+    "userId": "471717996856082442",
+    "teamKey": "Raiders",
+    "teamName": "Raiders",
+    "tier": "T3",
+    "amount": 30,
+    "createdAt": "2025-09-10T01:18:58.344Z",
+    "expiresAt": "2025-09-11T01:18:58.344Z",
+    "metadata": {
+      "guildId": "1272981316979265536",
+      "channelId": "1272981316979265539",
+      "interactionId": "1415144489646821497"
+    }
+  },
+  {
+    "id": "043ba288-b8af-44be-bcd3-9a4c2e2726f0",
+    "type": "team_claim",
+    "status": "PENDING_PAYMENT",
+    "userId": "471717996856082442",
+    "teamKey": "Raiders",
+    "teamName": "Raiders",
+    "tier": "T3",
+    "amount": 30,
+    "createdAt": "2025-09-10T01:19:09.190Z",
+    "expiresAt": "2025-09-11T01:19:09.190Z",
+    "metadata": {
+      "guildId": "1272981316979265536",
+      "channelId": "1272981316979265539",
+      "interactionId": "1415144534962213015"
+    }
+  },
+  {
+    "id": "1ebbe307-88d7-4dc8-a59d-65c7515ab36b",
+    "type": "team_claim",
+    "status": "PENDING_PAYMENT",
+    "userId": "471717996856082442",
+    "teamKey": "Raiders",
+    "teamName": "Raiders",
+    "tier": "T3",
+    "amount": 30,
+    "createdAt": "2025-09-10T01:19:13.291Z",
+    "expiresAt": "2025-09-11T01:19:13.291Z",
+    "metadata": {
+      "guildId": "1272981316979265536",
+      "channelId": "1272981316979265539",
+      "interactionId": "1415144552263712778"
+    }
+  },
+  {
+    "id": "0a9d20b8-4cc5-4e87-a349-1b1191a85f55",
+    "type": "team_claim",
+    "status": "PENDING_PAYMENT",
+    "userId": "471717996856082442",
+    "teamKey": "Buccaneers",
+    "teamName": "Buccaneers",
+    "tier": "T2",
+    "amount": 40,
+    "createdAt": "2025-09-10T01:43:56.919Z",
+    "expiresAt": "2025-09-11T01:43:56.919Z",
+    "metadata": {
+      "guildId": "1272981316979265536",
+      "channelId": "1272981316979265539",
+      "interactionId": "1415150775197241364"
+    }
+  },
+  {
+    "id": "1e6f229f-4b27-487d-9777-2e997259aaeb",
+    "type": "team_claim",
+    "status": "PENDING_PAYMENT",
+    "userId": "471717996856082442",
+    "teamKey": "Buccaneers",
+    "teamName": "Buccaneers",
+    "tier": "T2",
+    "amount": 40,
+    "createdAt": "2025-09-10T01:43:58.478Z",
+    "expiresAt": "2025-09-11T01:43:58.478Z",
+    "metadata": {
+      "guildId": "1272981316979265536",
+      "channelId": "1272981316979265539",
+      "interactionId": "1415150781727768697"
+    }
+  },
+  {
+    "id": "b80946dc-e25d-4b79-bb50-8b261bc1aa41",
+    "type": "team_claim",
+    "status": "PENDING_PAYMENT",
+    "userId": "471717996856082442",
+    "teamKey": "Patriots",
+    "teamName": "Patriots",
+    "tier": "T4",
+    "amount": 15,
+    "createdAt": "2025-09-10T01:52:34.910Z",
+    "expiresAt": "2025-09-11T01:52:34.910Z",
+    "metadata": {
+      "guildId": "1272981316979265536",
+      "channelId": "1272989494261452903",
+      "interactionId": "1415152947595313223"
+    }
+  }
+]

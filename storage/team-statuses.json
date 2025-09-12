@@ -1,0 +1,269 @@
+{
+  "Packers": {
+    "ownerId": "1229126755890233452",
+    "status": "ACTIVE_BID",
+    "claimedAt": 1757609241965,
+    "price": 30,
+    "tier": "T3",
+    "challengeEligible": true,
+    "lastStatusChange": 1757609925251,
+    "syncedFromExisting": true,
+    "bidWarId": "bidwar_packers_1757609922067"
+  },
+  "T1_Eagles": {
+    "status": "OWNED",
+    "price": 50,
+    "tier": "T1",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T1_Ravens": {
+    "status": "OWNED",
+    "price": 50,
+    "tier": "T1",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T1_Chiefs": {
+    "status": "OWNED",
+    "price": 50,
+    "tier": "T1",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T1_Lions": {
+    "status": "OWNED",
+    "price": 50,
+    "tier": "T1",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T2_Steelers": {
+    "status": "OWNED",
+    "price": 40,
+    "tier": "T2",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T2_Cowboys": {
+    "status": "OWNED",
+    "price": 40,
+    "tier": "T2",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T2_49ers": {
+    "status": "OWNED",
+    "price": 40,
+    "tier": "T2",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T2_Seahawks": {
+    "status": "OWNED",
+    "price": 40,
+    "tier": "T2",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T2_Chargers": {
+    "status": "OWNED",
+    "price": 40,
+    "tier": "T2",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T2_Bills": {
+    "status": "OWNED",
+    "price": 40,
+    "tier": "T2",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T2_Commanders": {
+    "status": "OWNED",
+    "price": 40,
+    "tier": "T2",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T2_Buccaneers": {
+    "status": "OWNED",
+    "price": 40,
+    "tier": "T2",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T2_Dolphins": {
+    "status": "OWNED",
+    "price": 40,
+    "tier": "T2",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T3_Packers": {
+    "status": "OWNED",
+    "price": 30,
+    "tier": "T3",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T3_Falcons": {
+    "status": "OWNED",
+    "price": 30,
+    "tier": "T3",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T3_Browns": {
+    "status": "OWNED",
+    "price": 30,
+    "tier": "T3",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T3_Vikings": {
+    "status": "OWNED",
+    "price": 30,
+    "tier": "T3",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T3_Broncos": {
+    "status": "OWNED",
+    "price": 30,
+    "tier": "T3",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T3_Giants": {
+    "status": "OWNED",
+    "price": 30,
+    "tier": "T3",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T3_Texans": {
+    "status": "OWNED",
+    "price": 30,
+    "tier": "T3",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T3_Jets": {
+    "status": "OWNED",
+    "price": 30,
+    "tier": "T3",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T3_Bengals": {
+    "status": "OWNED",
+    "price": 30,
+    "tier": "T3",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T3_Rams": {
+    "status": "OWNED",
+    "price": 30,
+    "tier": "T3",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T3_Raiders": {
+    "status": "OWNED",
+    "price": 30,
+    "tier": "T3",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T4_Bears": {
+    "status": "OWNED",
+    "price": 15,
+    "tier": "T4",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T4_Patriots": {
+    "status": "OWNED",
+    "price": 15,
+    "tier": "T4",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T4_Titans": {
+    "status": "OWNED",
+    "price": 15,
+    "tier": "T4",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T4_Jaguars": {
+    "status": "OWNED",
+    "price": 15,
+    "tier": "T4",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T4_Colts": {
+    "status": "OWNED",
+    "price": 15,
+    "tier": "T4",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T4_Cardinals": {
+    "status": "OWNED",
+    "price": 15,
+    "tier": "T4",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T4_Panthers": {
+    "status": "OWNED",
+    "price": 15,
+    "tier": "T4",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  },
+  "T4_Saints": {
+    "status": "OWNED",
+    "price": 15,
+    "tier": "T4",
+    "challengeEligible": true,
+    "lastStatusChange": 1757634900743,
+    "syncedFromExisting": true
+  }
+}

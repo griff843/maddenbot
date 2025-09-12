@@ -16,6 +16,13 @@ async function safeDeferReply(interaction, options = {}) {
       return true;
     }
     
+    // Check if interaction is still valid (within 3 second window)
+    const interactionAge = Date.now() - interaction.createdTimestamp;
+    if (interactionAge > 2500) { // 2.5 seconds to be safe
+      console.warn(`Interaction ${interaction.id} is too old to defer (${interactionAge}ms)`);
+      return false;
+    }
+    
     // Use flags instead of ephemeral for better compatibility
     const deferOptions = {
       flags: options.ephemeral ? 64 : undefined, // 64 = EPHEMERAL flag
@@ -26,6 +33,15 @@ async function safeDeferReply(interaction, options = {}) {
     console.log(`Successfully deferred interaction ${interaction.id}`);
     return true;
   } catch (error) {
+    // Check for specific error codes
+    if (error.code === 10062) { // Unknown interaction
+      console.warn(`Interaction ${interaction.id} expired or unknown`);
+      return false;
+    }
+    if (error.code === 40060) { // Already acknowledged
+      console.warn(`Interaction ${interaction.id} already acknowledged`);
+      return true; // Return true since interaction is already acknowledged
+    }
     console.error(`Failed to defer interaction ${interaction.id}:`, error);
     return false;
   }

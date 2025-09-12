@@ -1,3 +1,5 @@
+// Force fresh environment loading
+delete require.cache[require.resolve('dotenv')];
 require('dotenv').config();
 const { loadConfig, saveConfig } = require('./services/storage');
 
@@ -6,6 +8,7 @@ class Config {
     this.channels = loadConfig('channels') || {};
     this.env = {
       DISCORD_TOKEN: process.env.DISCORD_TOKEN,
+      APPLICATION_ID: process.env.APPLICATION_ID,
       GUILD_ID: process.env.GUILD_ID,
       COMMISSIONER_ROLE_ID: process.env.COMMISSIONER_ROLE_ID,
       TEST_MODE: process.env.TEST_MODE === 'true',
@@ -18,6 +21,7 @@ class Config {
       POT_TOTALS_CHANNEL_ID: process.env.POT_TOTALS_CHANNEL_ID,
       TEAM_TIER_CHANNEL_ID: process.env.TEAM_TIER_CHANNEL_ID,
       TEAM_LIST_CHANNEL_ID: process.env.TEAM_LIST_CHANNEL_ID,
+      PENDING_PAYMENTS_CHANNEL_ID: process.env.PENDING_PAYMENTS_CHANNEL_ID,
       
       // Configurable channels
       TIER1_BIDDING_CHANNEL_ID: process.env.TIER1_BIDDING_CHANNEL_ID || this.channels.TIER1_BIDDING_CHANNEL_ID,
@@ -26,12 +30,16 @@ class Config {
   }
 
   validateRequired() {
-    const required = ['DISCORD_TOKEN', 'GUILD_ID', 'COMMISSIONER_ROLE_ID'];
+    const required = ['DISCORD_TOKEN', 'APPLICATION_ID', 'GUILD_ID', 'COMMISSIONER_ROLE_ID'];
     const missing = required.filter(key => !this.env[key]);
     
     if (missing.length > 0) {
       throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
     }
+  }
+
+  getApplicationId() {
+    return this.env.APPLICATION_ID;
   }
 
   setChannel(channelType, channelId) {

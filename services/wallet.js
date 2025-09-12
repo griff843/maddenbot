@@ -115,9 +115,21 @@ class WalletService {
     const receiptChannel = guild.channels.cache.get(receiptChannelId);
     if (!receiptChannel) return;
 
+    // Import teamUtils for team-specific branding
+    const { teamUtils } = require('../data/teams');
+    
+    // Determine color and logo based on team or use defaults
+    let embedColor = 0x0099FF; // Default blue
+    let thumbnailUrl = null;
+    
+    if (transaction.teamKey) {
+      embedColor = teamUtils.getTeamColor(transaction.teamKey);
+      thumbnailUrl = teamUtils.getTeamLogo(transaction.teamKey);
+    }
+
     const embed = {
       title: '📄 Transaction Receipt',
-      color: 0x00ff00,
+      color: embedColor,
       fields: [
         {
           name: 'User',
@@ -138,10 +150,15 @@ class WalletService {
       timestamp: new Date().toISOString()
     };
 
+    // Add team logo as thumbnail if available
+    if (thumbnailUrl) {
+      embed.thumbnail = { url: thumbnailUrl };
+    }
+
     if (transaction.teamKey) {
       embed.fields.push({
         name: 'Team',
-        value: transaction.teamKey,
+        value: `${transaction.teamKey}`,
         inline: true
       });
     }

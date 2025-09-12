@@ -66,7 +66,7 @@ const DEVSHOP_CATALOG = {
       "key": "AGE_MINUS_1", 
       "label": "Age Reduction (per year)", 
       "price": 1, 
-      "allow": { "T1": 20, "T2": 25, "T3": 30, "T4": 35 }, 
+      "allow": { "T1": 20, "T2": 20, "T3": 20, "T4": 20 }, 
       "unitLabel": "year" 
     }
   ]
@@ -100,10 +100,91 @@ class DevShopService {
   }
 
   /**
-   * Get item by key
+   * Get item by key (case-insensitive with alias support)
    */
   getItem(itemKey) {
-    return this.catalog.items.find(item => item.key === itemKey);
+    if (!itemKey) return null;
+    
+    // First try exact match for performance
+    const exactMatch = this.catalog.items.find(item => item.key === itemKey);
+    if (exactMatch) return exactMatch;
+    
+    // Try case-insensitive match
+    const caseInsensitiveMatch = this.catalog.items.find(item => 
+      item.key.toLowerCase() === itemKey.toLowerCase()
+    );
+    if (caseInsensitiveMatch) return caseInsensitiveMatch;
+    
+    // Try common aliases and variations
+    const aliasMap = this.getItemAliases();
+    const normalizedKey = itemKey.toUpperCase();
+    
+    if (aliasMap[normalizedKey]) {
+      return this.catalog.items.find(item => item.key === aliasMap[normalizedKey]);
+    }
+    
+    return null;
+  }
+
+  /**
+   * Get common item aliases and variations
+   */
+  getItemAliases() {
+    return {
+      // QB Package variations
+      'QB90XF': 'QB_90_XF',
+      'QB_90_X_F': 'QB_90_XF',
+      'QB90': 'QB_90_XF',
+      'QUARTERBACK': 'QB_90_XF',
+      'QB_PACKAGE': 'QB_90_XF',
+      
+      // Speed variations  
+      'SPEED': 'SPEED_PLUS3',
+      'SPEED_BOOST': 'SPEED_PLUS3',
+      'SPEED_UPGRADE': 'SPEED_PLUS3',
+      '+3_SPEED': 'SPEED_PLUS3',
+      'SPEEDPLUS3': 'SPEED_PLUS3',
+      
+      // X-Factor variations
+      'XF95': 'XF_95',
+      'X_FACTOR_95': 'XF_95',
+      'XFACTOR_95': 'XF_95',
+      'XFACTOR': 'X_FACTOR',
+      'X_FAC': 'X_FACTOR',
+      
+      // Superstar variations
+      'SS85': 'SS_85',
+      'SUPERSTAR_85': 'SS_85',
+      'SUPERSTAR85': 'SS_85',
+      'SS_ABILITIES_2': 'SS_ABILITIES',
+      'ABILITIES': 'SS_ABILITIES',
+      'SS_2': 'SS_ABILITIES',
+      
+      // Route Tech variations
+      'ROUTE_TECH': 'ROUTE_TECH_OR_ONE_STEP',
+      'ONE_STEP': 'ROUTE_TECH_OR_ONE_STEP',
+      'ROUTE': 'ROUTE_TECH_OR_ONE_STEP',
+      
+      // Rookie variations
+      'ROOKIE': 'ROOKIE_SS',
+      'ROOKIE_SUPERSTAR': 'ROOKIE_SS',
+      
+      // Kicker variations
+      'KICKER': 'KICKER_SS_85',
+      'KICKER_85': 'KICKER_SS_85',
+      'KICKER_SS': 'KICKER_SS_85',
+      
+      // Age variations
+      'AGE': 'AGE_MINUS_1',
+      'AGE_REDUCTION': 'AGE_MINUS_1',
+      'AGE_REDUCE': 'AGE_MINUS_1',
+      '-1_AGE': 'AGE_MINUS_1',
+      
+      // NP variations
+      'NORMAL_PROGRESSION': 'NP',
+      'PROGRESSION': 'NP',
+      'NORMAL': 'NP'
+    };
   }
 
   /**
@@ -185,6 +266,7 @@ class DevShopService {
         return { valid: false, reason: 'Player already has +3 Speed boost' };
       }
     }
+
 
     return { valid: true };
   }

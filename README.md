@@ -177,7 +177,7 @@ The bot includes all specified items with exact pricing and tier limits:
 - **+3 Speed** - $10 (max 2 players per team)
 - **Normal Progression Points** - $1 each (T1: 10, T2: 15, T3: 20, T4: 25)
 - **Kicker 85 Superstar** - $5 (all tiers: 1)
-- **Age Reduction** - $1 per year (unlimited)
+- **Age Reduction** - $1 per year (20 year bank per team)
 
 ### Bidding System
 - **Auto-extending timers** - New bids extend the deadline

@@ -553,9 +553,14 @@ class UnifiedPaymentService {
 
     // Add team branding if available
     if (order.teamId) {
-      const teamLogo = teamUtils.getTeamLogo(order.teamId);
-      if (teamLogo) {
-        embed.setThumbnail(teamLogo);
+      try {
+        const teamLogo = teamUtils.getTeamLogo(order.teamId);
+        if (teamLogo) {
+          embed.setThumbnail(teamLogo);
+        }
+      } catch (error) {
+        // Ignore team logo errors to prevent payment failures
+        console.warn('Failed to get team logo:', error.message);
       }
     }
 

@@ -1,0 +1,54 @@
+{
+  "bidwar_packers_1757609922067": {
+    "id": "bidwar_packers_1757609922067",
+    "teamKey": "Packers",
+    "status": "FINAL_ROUND",
+    "type": "CHALLENGE",
+    "startedAt": 1757609922363,
+    "currentRoundEnds": 1757696322396,
+    "finalWarningAt": 1757695422396,
+    "antiSnipeExtensions": 0,
+    "maxExtensions": 3,
+    "startPrice": 30,
+    "currentBid": 55,
+    "currentBidder": "471717996856082442",
+    "minIncrement": 5,
+    "previousOwner": "1229126755890233452",
+    "roundNumber": 6,
+    "totalRounds": 6,
+    "isQuietPeriod": false,
+    "participants": [
+      "471717996856082442",
+      "1229126755890233452"
+    ],
+    "bidHistory": [
+      {
+        "userId": "471717996856082442",
+        "amount": 55,
+        "timestamp": 1757609922363,
+        "type": "OPENING_BID",
+        "roundNumber": 1
+      }
+    ],
+    "notificationsSent": {
+      "roundWarning": [],
+      "finalWarning": [],
+      "newBid": [],
+      "hourwarning": [
+        "471717996856082442",
+        "1229126755890233452"
+      ],
+      "finalwarning": [
+        "471717996856082442",
+        "1229126755890233452"
+      ],
+      "urgentwarning": [
+        "471717996856082442",
+        "1229126755890233452"
+      ]
+    },
+    "threadId": "1415743369233039540",
+    "channelId": "1412845845291733063",
+    "messageIds": {}
+  }
+}

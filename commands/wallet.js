@@ -69,12 +69,11 @@ module.exports = {
     // Current team info
     if (userTeam) {
       const tier = teamService.getTeamTier(userTeam);
-      const teamEmoji = teamUtils.getTeamEmoji(userTeam);
       const teamLogo = teamUtils.getTeamLogo(userTeam);
       
       embed.addFields({
         name: '🏈 Current Team',
-        value: `${teamEmoji} ${userTeam} (${tier})`,
+        value: `${userTeam} (${tier})`,
         inline: true
       });
       

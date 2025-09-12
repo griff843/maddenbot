@@ -1,0 +1,25 @@
+{
+  "CLAIM-OKD6RZDZ": {
+    "id": "CLAIM-OKD6RZDZ",
+    "userId": "471717996856082442",
+    "teamName": "Bears",
+    "price": 15,
+    "tier": "T4",
+    "status": "cancelled",
+    "claimedAt": 1757711051495,
+    "paymentDeadline": 1757797451495,
+    "guildId": "1272981316979265536",
+    "cancelledAt": 1757719383173
+  },
+  "CLAIM-VQ675IL6": {
+    "id": "CLAIM-VQ675IL6",
+    "userId": "471717996856082442",
+    "teamName": "Commanders",
+    "price": 40,
+    "tier": "T2",
+    "status": "pending_payment",
+    "claimedAt": 1757720080986,
+    "paymentDeadline": 1757806480986,
+    "guildId": "1272981316979265536"
+  }
+}

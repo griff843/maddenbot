@@ -1,0 +1,1001 @@
+[
+  {
+    "id": "b114313a-552b-43d7-889d-346c90459359",
+    "timestamp": "2025-09-06T20:17:21.174Z",
+    "transactionId": "25bc1fee-2ff5-4ce8-ac9c-75bcfede0a9a",
+    "action": "CREATED",
+    "userId": "test_user_123",
+    "commissionerId": null,
+    "details": "Transaction created for X-Factor"
+  },
+  {
+    "id": "add6f74d-6f51-4b85-8a5c-4acda63b82ed",
+    "timestamp": "2025-09-06T20:17:21.178Z",
+    "transactionId": "25bc1fee-2ff5-4ce8-ac9c-75bcfede0a9a",
+    "action": "PAYMENT_PROOF_ADDED",
+    "userId": "test_user_123",
+    "commissionerId": "test_user_123",
+    "details": "Payment proof added: PayPal"
+  },
+  {
+    "id": "4af16651-0f07-4e40-b7e9-216d279896cc",
+    "timestamp": "2025-09-06T20:17:21.182Z",
+    "transactionId": "25bc1fee-2ff5-4ce8-ac9c-75bcfede0a9a",
+    "action": "STATUS_UPDATED",
+    "userId": "test_user_123",
+    "commissionerId": "commissioner_456",
+    "details": "Status changed from PAYMENT_SUBMITTED to PAYMENT_VERIFIED: Payment verified via PayPal transaction ID: ABC123"
+  },
+  {
+    "id": "a2e9828b-0753-4a6b-8c06-a5c0aec075c3",
+    "timestamp": "2025-09-06T20:17:21.184Z",
+    "transactionId": "25bc1fee-2ff5-4ce8-ac9c-75bcfede0a9a",
+    "action": "STATUS_UPDATED",
+    "userId": "test_user_123",
+    "commissionerId": "commissioner_789",
+    "details": "Status changed from PAYMENT_VERIFIED to IMPLEMENTING: Started implementing X-Factor for Test Player"
+  },
+  {
+    "id": "f791798f-be3c-4d99-bc7f-4da6fad15c9f",
+    "timestamp": "2025-09-06T20:17:21.187Z",
+    "transactionId": "25bc1fee-2ff5-4ce8-ac9c-75bcfede0a9a",
+    "action": "STATUS_UPDATED",
+    "userId": "test_user_123",
+    "commissionerId": "commissioner_789",
+    "details": "Status changed from IMPLEMENTING to COMPLETED: X-Factor successfully added to Test Player in-game"
+  },
+  {
+    "id": "c3c8f5e7-6257-4ad5-81fc-94e2e3ad9b00",
+    "timestamp": "2025-09-06T20:17:21.204Z",
+    "transactionId": "e2bf61e4-3bef-4dfe-8156-2607c63803f7",
+    "action": "CREATED",
+    "userId": "test_user_123",
+    "commissionerId": null,
+    "details": "Transaction created for Rollback: X-Factor"
+  },
+  {
+    "id": "67f1899e-cfe5-480b-8682-bc41eb8bff1a",
+    "timestamp": "2025-09-06T20:17:21.206Z",
+    "transactionId": "e2bf61e4-3bef-4dfe-8156-2607c63803f7",
+    "action": "ROLLBACK_CREATED",
+    "userId": "test_user_123",
+    "commissionerId": "commissioner_admin",
+    "details": "Rollback created for transaction 25bc1fee-2ff5-4ce8-ac9c-75bcfede0a9a: Player requested refund due to game update affecting X-Factor effectiveness"
+  },
+  {
+    "id": "208a99b5-1849-411b-9cab-d3e73671f7dc",
+    "timestamp": "2025-09-06T20:21:20.985Z",
+    "transactionId": "a2cc6ec0-3e6e-4e90-acee-107f39b68c16",
+    "action": "CREATED",
+    "userId": "test_user_123",
+    "commissionerId": null,
+    "details": "Transaction created for X-Factor"
+  },
+  {
+    "id": "e243a4f4-f58c-4863-ba96-c8a1b4688434",
+    "timestamp": "2025-09-06T20:21:20.989Z",
+    "transactionId": "a2cc6ec0-3e6e-4e90-acee-107f39b68c16",
+    "action": "PAYMENT_PROOF_ADDED",
+    "userId": "test_user_123",
+    "commissionerId": "test_user_123",
+    "details": "Payment proof added: PayPal"
+  },
+  {
+    "id": "3fb656c4-c9ef-4195-8fa1-a891bd9075ef",
+    "timestamp": "2025-09-06T20:21:20.997Z",
+    "transactionId": "a2cc6ec0-3e6e-4e90-acee-107f39b68c16",
+    "action": "STATUS_UPDATED",
+    "userId": "test_user_123",
+    "commissionerId": "commissioner_456",
+    "details": "Status changed from PAYMENT_SUBMITTED to PAYMENT_VERIFIED: Payment verified via PayPal transaction ID: ABC123"
+  },
+  {
+    "id": "f78d465d-43c7-4cd7-9cc4-dc903cc7c482",
+    "timestamp": "2025-09-06T20:21:21.000Z",
+    "transactionId": "a2cc6ec0-3e6e-4e90-acee-107f39b68c16",
+    "action": "STATUS_UPDATED",
+    "userId": "test_user_123",
+    "commissionerId": "commissioner_789",
+    "details": "Status changed from PAYMENT_VERIFIED to IMPLEMENTING: Started implementing X-Factor for Test Player"
+  },
+  {
+    "id": "7a2ff18c-f122-4d08-a8c6-e31ddd45899f",
+    "timestamp": "2025-09-06T20:21:21.005Z",
+    "transactionId": "a2cc6ec0-3e6e-4e90-acee-107f39b68c16",
+    "action": "STATUS_UPDATED",
+    "userId": "test_user_123",
+    "commissionerId": "commissioner_789",
+    "details": "Status changed from IMPLEMENTING to COMPLETED: X-Factor successfully added to Test Player in-game"
+  },
+  {
+    "id": "cb5fea4f-5fa5-43c0-9104-1f5f72fe9164",
+    "timestamp": "2025-09-06T20:21:21.036Z",
+    "transactionId": "7e883ed8-3cb0-4429-add0-ce796b6e2df6",
+    "action": "CREATED",
+    "userId": "test_user_123",
+    "commissionerId": null,
+    "details": "Transaction created for Rollback: X-Factor"
+  },
+  {
+    "id": "5b9fdd2a-eb84-4ee7-a2f6-b514e1796df7",
+    "timestamp": "2025-09-06T20:21:21.042Z",
+    "transactionId": "7e883ed8-3cb0-4429-add0-ce796b6e2df6",
+    "action": "ROLLBACK_CREATED",
+    "userId": "test_user_123",
+    "commissionerId": "commissioner_admin",
+    "details": "Rollback created for transaction a2cc6ec0-3e6e-4e90-acee-107f39b68c16: Player requested refund due to game update affecting X-Factor effectiveness"
+  },
+  {
+    "id": "4b6b52b0-7286-4db5-8415-11df787e91c2",
+    "timestamp": "2025-09-06T21:33:08.979Z",
+    "transactionId": "d4736f7e-9f95-4ea0-92cd-247442b5b222",
+    "action": "CREATED",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction created for Speed Boost"
+  },
+  {
+    "id": "bb9707ad-4bd8-4745-b87a-590286b65e4c",
+    "timestamp": "2025-09-06T21:33:08.986Z",
+    "transactionId": "d4736f7e-9f95-4ea0-92cd-247442b5b222",
+    "action": "STATUS_UPDATED",
+    "userId": "user2",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "b763ee84-2a08-4317-9499-f138543f0227",
+    "timestamp": "2025-09-06T21:33:08.991Z",
+    "transactionId": "b9391182-9f3d-42a1-af8b-25f73a8c0e74",
+    "action": "CREATED",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction created for Accuracy +2"
+  },
+  {
+    "id": "3b20ec91-e119-48d7-8681-be6e37796fe1",
+    "timestamp": "2025-09-06T21:33:08.997Z",
+    "transactionId": "b9391182-9f3d-42a1-af8b-25f73a8c0e74",
+    "action": "STATUS_UPDATED",
+    "userId": "user2",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "a0fe290c-4715-42af-a632-0f06922f41cd",
+    "timestamp": "2025-09-06T21:33:09.002Z",
+    "transactionId": "8107b26b-9e37-40d6-94a1-bceeff8e2409",
+    "action": "CREATED",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction created for Strength +1"
+  },
+  {
+    "id": "27d28775-1a53-4266-84ac-f38457f9d46f",
+    "timestamp": "2025-09-06T21:33:09.008Z",
+    "transactionId": "8107b26b-9e37-40d6-94a1-bceeff8e2409",
+    "action": "STATUS_UPDATED",
+    "userId": "user2",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "19e02731-aad2-453b-815d-aca5cd19eea0",
+    "timestamp": "2025-09-06T21:33:09.012Z",
+    "transactionId": "b95f5a75-1f05-433d-9308-5af32ea90437",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Dev Package 1"
+  },
+  {
+    "id": "9539d781-4532-47a5-b67a-fe3f5e69e631",
+    "timestamp": "2025-09-06T21:33:09.020Z",
+    "transactionId": "b95f5a75-1f05-433d-9308-5af32ea90437",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "aaa97eeb-9733-4e09-8241-5a1eea137507",
+    "timestamp": "2025-09-06T21:33:09.024Z",
+    "transactionId": "ac958430-a985-4600-a1bb-be5694a5cc55",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Dev Package 2"
+  },
+  {
+    "id": "c3e3ae2b-b4fc-4a89-8115-07582f60ed9e",
+    "timestamp": "2025-09-06T21:33:09.031Z",
+    "transactionId": "ac958430-a985-4600-a1bb-be5694a5cc55",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "be96225a-bc4c-46ad-8f53-17cef7743ee5",
+    "timestamp": "2025-09-06T21:33:09.036Z",
+    "transactionId": "fb4ed233-60c6-404b-b928-3877acd47e9f",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Speed +3"
+  },
+  {
+    "id": "dd31809e-0ea6-4f7f-b4b3-dd0c798c9275",
+    "timestamp": "2025-09-06T21:33:09.042Z",
+    "transactionId": "fb4ed233-60c6-404b-b928-3877acd47e9f",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "5b11e2c6-e12c-41e6-81f3-29d6448cb3c1",
+    "timestamp": "2025-09-06T21:33:09.046Z",
+    "transactionId": "4449a1db-17c5-408e-9f87-3a85d35f4c8b",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Accuracy +3"
+  },
+  {
+    "id": "1e956334-fb8a-478f-b763-e260df8cee05",
+    "timestamp": "2025-09-06T21:33:09.054Z",
+    "transactionId": "4449a1db-17c5-408e-9f87-3a85d35f4c8b",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "c573fcf8-540f-43b7-bf80-54b349a35f89",
+    "timestamp": "2025-09-06T21:33:09.059Z",
+    "transactionId": "59971b25-532b-49d3-a3b1-a72ad9ffd683",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Strength +2"
+  },
+  {
+    "id": "7ac0b263-1b26-42f0-b8bd-e42f38eb7593",
+    "timestamp": "2025-09-06T21:33:09.064Z",
+    "transactionId": "59971b25-532b-49d3-a3b1-a72ad9ffd683",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $20"
+  },
+  {
+    "id": "ff15bf15-fffc-49c5-bb95-a4af2e4a4b08",
+    "timestamp": "2025-09-06T21:33:09.069Z",
+    "transactionId": "59971b25-532b-49d3-a3b1-a72ad9ffd683",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "c589ccbb-b4ca-4103-a33b-73bf5a9647b2",
+    "timestamp": "2025-09-06T21:33:09.100Z",
+    "transactionId": "e9ee56ce-2047-4e64-bc50-0c2c373d98f6",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Agility +2"
+  },
+  {
+    "id": "875d30e0-57d7-4b3c-9621-38457b8f4a19",
+    "timestamp": "2025-09-06T21:33:09.105Z",
+    "transactionId": "e9ee56ce-2047-4e64-bc50-0c2c373d98f6",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $15"
+  },
+  {
+    "id": "9ef756dc-db0b-4dc5-9c58-eca52e73c5dc",
+    "timestamp": "2025-09-06T21:33:09.112Z",
+    "transactionId": "e9ee56ce-2047-4e64-bc50-0c2c373d98f6",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "4194450f-2ae9-44af-a38e-fa4bda4a3303",
+    "timestamp": "2025-09-06T21:33:09.119Z",
+    "transactionId": "5d7accbd-f943-4e49-86ca-e8afa7c0d703",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Throwing +1"
+  },
+  {
+    "id": "edf6a94d-7596-4dd3-ac16-476835756b19",
+    "timestamp": "2025-09-06T21:33:09.125Z",
+    "transactionId": "5d7accbd-f943-4e49-86ca-e8afa7c0d703",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $10"
+  },
+  {
+    "id": "d03e4e42-e812-4d3e-896f-2ea4a5427500",
+    "timestamp": "2025-09-06T21:33:09.132Z",
+    "transactionId": "5d7accbd-f943-4e49-86ca-e8afa7c0d703",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "7aaf85ce-21e3-4090-8886-74bcd2e296a0",
+    "timestamp": "2025-09-06T21:33:09.142Z",
+    "transactionId": "3664ebf5-c245-4a25-ae35-65d577e2c0aa",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Catching +1"
+  },
+  {
+    "id": "af2c90f7-a92f-45b2-a78e-c163115478d7",
+    "timestamp": "2025-09-06T21:33:09.150Z",
+    "transactionId": "3664ebf5-c245-4a25-ae35-65d577e2c0aa",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $8"
+  },
+  {
+    "id": "b354a132-6d34-411d-be58-d09ae58aa3a0",
+    "timestamp": "2025-09-06T21:33:09.156Z",
+    "transactionId": "3664ebf5-c245-4a25-ae35-65d577e2c0aa",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "fc22c600-b9e7-486c-b856-069448528c08",
+    "timestamp": "2025-09-06T21:33:09.163Z",
+    "transactionId": "126a6b93-b9de-4ba8-b0b0-ec4b41b31e18",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Route Running"
+  },
+  {
+    "id": "7436a816-7748-4e13-b982-d1dbccaf3355",
+    "timestamp": "2025-09-06T21:33:09.170Z",
+    "transactionId": "126a6b93-b9de-4ba8-b0b0-ec4b41b31e18",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $12"
+  },
+  {
+    "id": "eb62d397-5673-41c4-bc48-8ff105eb1659",
+    "timestamp": "2025-09-06T21:33:09.176Z",
+    "transactionId": "126a6b93-b9de-4ba8-b0b0-ec4b41b31e18",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "310ae1ed-58f8-4099-938c-81eb75c1a75c",
+    "timestamp": "2025-09-06T21:33:09.183Z",
+    "transactionId": "c60be764-6937-470a-b49e-bc5d29f4a168",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Blocking +1"
+  },
+  {
+    "id": "9dd51faf-e46a-4fa1-b1a0-3ef354f7f84e",
+    "timestamp": "2025-09-06T21:33:09.188Z",
+    "transactionId": "c60be764-6937-470a-b49e-bc5d29f4a168",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $7"
+  },
+  {
+    "id": "2f914f5a-1f91-4d11-8ddf-96e78475c07d",
+    "timestamp": "2025-09-06T21:33:09.196Z",
+    "transactionId": "c60be764-6937-470a-b49e-bc5d29f4a168",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "566fa2b2-050d-4094-b25c-dbca6a0921c2",
+    "timestamp": "2025-09-06T21:33:09.225Z",
+    "transactionId": "3effd481-0518-47e5-92be-2c1a94d33300",
+    "action": "CREATED",
+    "userId": "user1",
+    "commissionerId": null,
+    "details": "Transaction created for Speed +1"
+  },
+  {
+    "id": "1ba78288-53e1-46ee-a6d9-a4753812ad14",
+    "timestamp": "2025-09-06T21:33:09.234Z",
+    "transactionId": "ee477925-9f51-40e6-80ec-2a8ca6342df3",
+    "action": "CREATED",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction created for Accuracy +1"
+  },
+  {
+    "id": "0510fa45-0515-4a53-8834-02b3d1681b73",
+    "timestamp": "2025-09-06T21:33:09.240Z",
+    "transactionId": "ee477925-9f51-40e6-80ec-2a8ca6342df3",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $20"
+  },
+  {
+    "id": "49104603-7e1b-442f-b05e-ab87e874f2f8",
+    "timestamp": "2025-09-06T21:33:09.247Z",
+    "transactionId": "0a1439f7-2bad-4e05-a8de-cfaba68047a2",
+    "action": "CREATED",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction created for Expensive Item"
+  },
+  {
+    "id": "d8429a33-d3e1-4df4-b477-8bf589f7c348",
+    "timestamp": "2025-09-06T21:33:09.253Z",
+    "transactionId": "2f4e943e-ee3f-4c02-930c-2b4b92f0767c",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Premium Package"
+  },
+  {
+    "id": "6b980d6a-75d9-49c6-ab5a-8126a9b23334",
+    "timestamp": "2025-09-06T21:33:09.259Z",
+    "transactionId": "2f4e943e-ee3f-4c02-930c-2b4b92f0767c",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $75"
+  },
+  {
+    "id": "bd2dbd3b-3d13-4d75-a79f-19a49f22fc40",
+    "timestamp": "2025-09-06T21:33:09.266Z",
+    "transactionId": "e21bbbbf-e41a-4f16-94ea-7216588f3039",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Super Expensive"
+  },
+  {
+    "id": "809ea755-e791-46c2-b62c-d07a85f93a1e",
+    "timestamp": "2025-09-06T21:33:09.315Z",
+    "transactionId": "ee477925-9f51-40e6-80ec-2a8ca6342df3",
+    "action": "STATUS_UPDATED",
+    "userId": "user2",
+    "commissionerId": "auto-system",
+    "details": "Status changed from PENDING to PAYMENT_VERIFIED: Auto-approved based on trust level for $20 purchase"
+  },
+  {
+    "id": "dc6062a6-81f9-429a-bcf1-f982f1cc4754",
+    "timestamp": "2025-09-06T21:33:09.321Z",
+    "transactionId": "ee477925-9f51-40e6-80ec-2a8ca6342df3",
+    "action": "STATUS_UPDATED",
+    "userId": "user2",
+    "commissionerId": "auto-system",
+    "details": "Status changed from PAYMENT_VERIFIED to IMPLEMENTING: Auto-assigned for implementation - trusted player"
+  },
+  {
+    "id": "68a71cf9-e04a-477b-88dd-2614a6c0e402",
+    "timestamp": "2025-09-06T21:33:09.327Z",
+    "transactionId": "2f4e943e-ee3f-4c02-930c-2b4b92f0767c",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "auto-system",
+    "details": "Status changed from PENDING to PAYMENT_VERIFIED: Auto-approved based on trust level for $75 purchase"
+  },
+  {
+    "id": "0062eeec-1dfb-4119-b233-8de13d865525",
+    "timestamp": "2025-09-06T21:33:09.334Z",
+    "transactionId": "2f4e943e-ee3f-4c02-930c-2b4b92f0767c",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "auto-system",
+    "details": "Status changed from PAYMENT_VERIFIED to IMPLEMENTING: Auto-assigned for implementation - trusted player"
+  },
+  {
+    "id": "35f4514d-3d63-4d93-a7c6-1ee319bb2eb6",
+    "timestamp": "2025-09-06T21:33:09.337Z",
+    "transactionId": "BULK_AUTO_APPROVAL",
+    "action": "AUTO_APPROVAL_PROCESSED",
+    "userId": "system",
+    "commissionerId": "auto-system",
+    "details": "Auto-approved 2 transactions: ee477925, 2f4e943e"
+  },
+  {
+    "id": "fa6c98a4-b730-48d8-bb8b-4035fc3944ab",
+    "timestamp": "2025-09-06T21:57:01.911Z",
+    "transactionId": "30efdeb7-d75e-4e60-b93f-b357a2042697",
+    "action": "CREATED",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction created for Speed Boost"
+  },
+  {
+    "id": "83ec2294-5004-467f-a055-9bd73156b87c",
+    "timestamp": "2025-09-06T21:57:01.918Z",
+    "transactionId": "30efdeb7-d75e-4e60-b93f-b357a2042697",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $15"
+  },
+  {
+    "id": "9b51a14f-80be-413f-9eba-00d6d81a5e23",
+    "timestamp": "2025-09-06T21:57:01.927Z",
+    "transactionId": "30efdeb7-d75e-4e60-b93f-b357a2042697",
+    "action": "STATUS_UPDATED",
+    "userId": "user2",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "7e707eb1-d0ca-48bf-afe4-490f98d1f3f1",
+    "timestamp": "2025-09-06T21:57:01.934Z",
+    "transactionId": "ae6fc5af-a680-499b-a9f5-4e9608988e75",
+    "action": "CREATED",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction created for Accuracy +2"
+  },
+  {
+    "id": "e58df132-8ce3-4011-8ee7-29147b9d6ab0",
+    "timestamp": "2025-09-06T21:57:01.941Z",
+    "transactionId": "ae6fc5af-a680-499b-a9f5-4e9608988e75",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $20"
+  },
+  {
+    "id": "11168b0b-1214-4f82-9803-034c592d2a84",
+    "timestamp": "2025-09-06T21:57:01.948Z",
+    "transactionId": "ae6fc5af-a680-499b-a9f5-4e9608988e75",
+    "action": "STATUS_UPDATED",
+    "userId": "user2",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "eb178529-1976-422d-8aa2-7b6973f43b62",
+    "timestamp": "2025-09-06T21:57:01.956Z",
+    "transactionId": "21792082-e283-4a1f-bde2-4881bc9c0d72",
+    "action": "CREATED",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction created for Strength +1"
+  },
+  {
+    "id": "ad7c565c-3ecb-4095-8440-49a62a5a453d",
+    "timestamp": "2025-09-06T21:57:01.963Z",
+    "transactionId": "21792082-e283-4a1f-bde2-4881bc9c0d72",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $10"
+  },
+  {
+    "id": "2a800a52-46bd-44be-8403-f336ba500f98",
+    "timestamp": "2025-09-06T21:57:01.970Z",
+    "transactionId": "21792082-e283-4a1f-bde2-4881bc9c0d72",
+    "action": "STATUS_UPDATED",
+    "userId": "user2",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "8f6cea99-6431-4d68-9c84-ac1f0139d49e",
+    "timestamp": "2025-09-06T21:57:01.977Z",
+    "transactionId": "eb8aba82-04e1-40a4-b85f-8d939213ea51",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Dev Package 1"
+  },
+  {
+    "id": "16bfaa57-b301-43ed-b4d0-8cff5df423ae",
+    "timestamp": "2025-09-06T21:57:01.982Z",
+    "transactionId": "eb8aba82-04e1-40a4-b85f-8d939213ea51",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $45"
+  },
+  {
+    "id": "74484eee-bb16-43b6-bfba-ffd501d2d385",
+    "timestamp": "2025-09-06T21:57:01.988Z",
+    "transactionId": "eb8aba82-04e1-40a4-b85f-8d939213ea51",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "9f52d180-67f0-4fac-83c7-eea18cdbce87",
+    "timestamp": "2025-09-06T21:57:01.994Z",
+    "transactionId": "eda048bb-5496-4ae6-8148-e5436aa62696",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Dev Package 2"
+  },
+  {
+    "id": "9587c13b-3e8c-4427-9b82-e56d2b1d5dc6",
+    "timestamp": "2025-09-06T21:57:02.001Z",
+    "transactionId": "eda048bb-5496-4ae6-8148-e5436aa62696",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $50"
+  },
+  {
+    "id": "18bc6a6c-4546-4518-8aac-3e069f0c3125",
+    "timestamp": "2025-09-06T21:57:02.026Z",
+    "transactionId": "eda048bb-5496-4ae6-8148-e5436aa62696",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "8e1c375d-d462-413d-9372-ad0195039f7d",
+    "timestamp": "2025-09-06T21:57:02.032Z",
+    "transactionId": "0c66255f-8a75-46fb-a773-a13e54815cd1",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Speed +3"
+  },
+  {
+    "id": "abf0dba2-5c9d-4419-8971-daa3190309db",
+    "timestamp": "2025-09-06T21:57:02.037Z",
+    "transactionId": "0c66255f-8a75-46fb-a773-a13e54815cd1",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $25"
+  },
+  {
+    "id": "92a29f19-ec3d-4f17-8c04-763d7e439204",
+    "timestamp": "2025-09-06T21:57:02.043Z",
+    "transactionId": "0c66255f-8a75-46fb-a773-a13e54815cd1",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "853171d1-155b-4a92-b2fd-8c20b844ca57",
+    "timestamp": "2025-09-06T21:57:02.050Z",
+    "transactionId": "ebe8c2b2-fd1b-402e-a317-42c8525ab36f",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Accuracy +3"
+  },
+  {
+    "id": "33c7a335-53b9-4012-8403-9587cd4c4ded",
+    "timestamp": "2025-09-06T21:57:02.058Z",
+    "transactionId": "ebe8c2b2-fd1b-402e-a317-42c8525ab36f",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $30"
+  },
+  {
+    "id": "601cf5e1-a105-4bab-8883-68c8163d916e",
+    "timestamp": "2025-09-06T21:57:02.064Z",
+    "transactionId": "ebe8c2b2-fd1b-402e-a317-42c8525ab36f",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "7200d427-65ae-4a03-8356-f810dfcec58c",
+    "timestamp": "2025-09-06T21:57:02.070Z",
+    "transactionId": "9f14c7fc-4d00-4091-888d-d61a7b67af94",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Strength +2"
+  },
+  {
+    "id": "da40d513-743e-4f62-b6a5-ca7abe0ba67a",
+    "timestamp": "2025-09-06T21:57:02.075Z",
+    "transactionId": "9f14c7fc-4d00-4091-888d-d61a7b67af94",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $20"
+  },
+  {
+    "id": "a2846980-3095-42bd-9352-8eb8a99cd96b",
+    "timestamp": "2025-09-06T21:57:02.080Z",
+    "transactionId": "9f14c7fc-4d00-4091-888d-d61a7b67af94",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "da3fcc39-9626-4b97-b5e4-a20ac4eafda7",
+    "timestamp": "2025-09-06T21:57:02.086Z",
+    "transactionId": "03148eb9-e5f5-449f-8695-a654dac23eb4",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Agility +2"
+  },
+  {
+    "id": "1fc99c81-ed1b-4be8-a811-b61f567ec3b9",
+    "timestamp": "2025-09-06T21:57:02.093Z",
+    "transactionId": "03148eb9-e5f5-449f-8695-a654dac23eb4",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $15"
+  },
+  {
+    "id": "710d6136-3080-4cb8-810c-781f42fc643e",
+    "timestamp": "2025-09-06T21:57:02.098Z",
+    "transactionId": "03148eb9-e5f5-449f-8695-a654dac23eb4",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "98cb595b-8090-4917-b89d-5ee01e101593",
+    "timestamp": "2025-09-06T21:57:02.107Z",
+    "transactionId": "317146aa-2303-409d-a77f-9e4871e88ab6",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Throwing +1"
+  },
+  {
+    "id": "c0ffb62c-6e0b-4187-81c7-6beb8d2aecf4",
+    "timestamp": "2025-09-06T21:57:02.112Z",
+    "transactionId": "317146aa-2303-409d-a77f-9e4871e88ab6",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $10"
+  },
+  {
+    "id": "88dbfcd8-2f69-4822-8dd7-8945e9407500",
+    "timestamp": "2025-09-06T21:57:02.117Z",
+    "transactionId": "317146aa-2303-409d-a77f-9e4871e88ab6",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "fa033484-7f02-4a81-9500-5aa3c2267e48",
+    "timestamp": "2025-09-06T21:57:02.125Z",
+    "transactionId": "cce3e1c6-d3a2-4fca-b1f8-63d73f99b463",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Catching +1"
+  },
+  {
+    "id": "f1b676d6-1d27-4596-9195-b4c86ae0d328",
+    "timestamp": "2025-09-06T21:57:02.128Z",
+    "transactionId": "cce3e1c6-d3a2-4fca-b1f8-63d73f99b463",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $8"
+  },
+  {
+    "id": "fa697563-a15a-402a-9c71-9fee66342ffb",
+    "timestamp": "2025-09-06T21:57:02.131Z",
+    "transactionId": "cce3e1c6-d3a2-4fca-b1f8-63d73f99b463",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "2f918bb4-3dda-4624-a890-33fc532cf9ce",
+    "timestamp": "2025-09-06T21:57:02.136Z",
+    "transactionId": "5fb0f5b4-36ca-444e-ba73-7847152af6e5",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Route Running"
+  },
+  {
+    "id": "79d47209-6015-481d-8741-8ff61e64ff1c",
+    "timestamp": "2025-09-06T21:57:02.142Z",
+    "transactionId": "5fb0f5b4-36ca-444e-ba73-7847152af6e5",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $12"
+  },
+  {
+    "id": "42c6e627-2b30-42f1-8d2d-98ee9cacef8d",
+    "timestamp": "2025-09-06T21:57:02.145Z",
+    "transactionId": "5fb0f5b4-36ca-444e-ba73-7847152af6e5",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "52fdaeb9-e934-4d9d-8c20-fbdb04b5177f",
+    "timestamp": "2025-09-06T21:57:02.148Z",
+    "transactionId": "ea780617-a951-4b84-a805-b9631a57b12e",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Blocking +1"
+  },
+  {
+    "id": "890fb678-2efe-4a30-b811-e8a0a61b5da2",
+    "timestamp": "2025-09-06T21:57:02.152Z",
+    "transactionId": "ea780617-a951-4b84-a805-b9631a57b12e",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $7"
+  },
+  {
+    "id": "c79edf80-25fb-4155-86cc-5f6d7ff82ecb",
+    "timestamp": "2025-09-06T21:57:02.156Z",
+    "transactionId": "ea780617-a951-4b84-a805-b9631a57b12e",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "test-system",
+    "details": "Status changed from PENDING to COMPLETED"
+  },
+  {
+    "id": "e7871ce2-6a1b-433a-8a57-38c93f342810",
+    "timestamp": "2025-09-06T21:57:02.176Z",
+    "transactionId": "c3c71d01-7fe6-41a5-97cd-89943999470c",
+    "action": "CREATED",
+    "userId": "user1",
+    "commissionerId": null,
+    "details": "Transaction created for Speed +1"
+  },
+  {
+    "id": "c0011bbb-bdd4-49fa-85e4-f280a2c39eb6",
+    "timestamp": "2025-09-06T21:57:02.181Z",
+    "transactionId": "4368ea18-ba32-49a6-b570-985a50d055f7",
+    "action": "CREATED",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction created for Accuracy +1"
+  },
+  {
+    "id": "53399301-290b-4dee-962f-585f55902bce",
+    "timestamp": "2025-09-06T21:57:02.184Z",
+    "transactionId": "4368ea18-ba32-49a6-b570-985a50d055f7",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $20"
+  },
+  {
+    "id": "70aa77cc-eccd-4b4a-bb35-f59461a3b380",
+    "timestamp": "2025-09-06T21:57:02.190Z",
+    "transactionId": "099702dd-61e3-42b7-99c0-e3df7a77f258",
+    "action": "CREATED",
+    "userId": "user2",
+    "commissionerId": null,
+    "details": "Transaction created for Expensive Item"
+  },
+  {
+    "id": "09b9820b-9b6b-421b-89f1-30810b63185e",
+    "timestamp": "2025-09-06T21:57:02.195Z",
+    "transactionId": "29533fb1-3b18-40cf-8e04-fce30b7c4d56",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Premium Package"
+  },
+  {
+    "id": "de6a0664-2c13-4224-9a15-625a00978830",
+    "timestamp": "2025-09-06T21:57:02.198Z",
+    "transactionId": "29533fb1-3b18-40cf-8e04-fce30b7c4d56",
+    "action": "AUTO_APPROVAL_ELIGIBLE",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction eligible for auto-approval - price: $75"
+  },
+  {
+    "id": "52595b2e-034a-43ec-8a66-4299a14c41c2",
+    "timestamp": "2025-09-06T21:57:02.204Z",
+    "transactionId": "1c7b1fec-17a5-4aff-a25a-636bb61c1e71",
+    "action": "CREATED",
+    "userId": "user3",
+    "commissionerId": null,
+    "details": "Transaction created for Super Expensive"
+  },
+  {
+    "id": "93a0ad22-4c74-48cd-927d-a1c9be697637",
+    "timestamp": "2025-09-06T21:57:02.265Z",
+    "transactionId": "4368ea18-ba32-49a6-b570-985a50d055f7",
+    "action": "STATUS_UPDATED",
+    "userId": "user2",
+    "commissionerId": "auto-system",
+    "details": "Status changed from PENDING to PAYMENT_VERIFIED: Auto-approved based on trust level for $20 purchase"
+  },
+  {
+    "id": "b441f4a5-479a-48f4-80eb-233311be2dd4",
+    "timestamp": "2025-09-06T21:57:02.270Z",
+    "transactionId": "4368ea18-ba32-49a6-b570-985a50d055f7",
+    "action": "STATUS_UPDATED",
+    "userId": "user2",
+    "commissionerId": "auto-system",
+    "details": "Status changed from PAYMENT_VERIFIED to IMPLEMENTING: Auto-assigned for implementation - trusted player"
+  },
+  {
+    "id": "85b24bdb-a1bf-4b56-a96c-d85f418a3b45",
+    "timestamp": "2025-09-06T21:57:02.275Z",
+    "transactionId": "29533fb1-3b18-40cf-8e04-fce30b7c4d56",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "auto-system",
+    "details": "Status changed from PENDING to PAYMENT_VERIFIED: Auto-approved based on trust level for $75 purchase"
+  },
+  {
+    "id": "9757103d-8e6b-4f5d-8956-ebbfdc25bbe8",
+    "timestamp": "2025-09-06T21:57:02.279Z",
+    "transactionId": "29533fb1-3b18-40cf-8e04-fce30b7c4d56",
+    "action": "STATUS_UPDATED",
+    "userId": "user3",
+    "commissionerId": "auto-system",
+    "details": "Status changed from PAYMENT_VERIFIED to IMPLEMENTING: Auto-assigned for implementation - trusted player"
+  },
+  {
+    "id": "8b6584cd-a844-44c5-9105-a1d754e2a3e6",
+    "timestamp": "2025-09-06T21:57:02.281Z",
+    "transactionId": "BULK_AUTO_APPROVAL",
+    "action": "AUTO_APPROVAL_PROCESSED",
+    "userId": "system",
+    "commissionerId": "auto-system",
+    "details": "Auto-approved 2 transactions: 4368ea18, 29533fb1"
+  },
+  {
+    "id": "90eaebb1-b813-4f7d-8e43-eaae54d0ea0b",
+    "timestamp": "2025-09-08T11:16:24.901Z",
+    "transactionId": "280c4317-1ad1-4bb5-8aa1-a7b0fc064714",
+    "action": "CREATED",
+    "userId": "471717996856082442",
+    "commissionerId": null,
+    "details": "Transaction created for T4 Buy All Package (25% off)"
+  },
+  {
+    "id": "d5c72db7-6764-499c-9a40-5788f10de5a7",
+    "timestamp": "2025-09-08T12:45:56.790Z",
+    "transactionId": "21e5af7f-3f9f-4604-b9b8-7efc0d890616",
+    "action": "CREATED",
+    "userId": "781959500441321512",
+    "commissionerId": null,
+    "details": "Transaction created for T2 Buy All Package (25% off)"
+  }
+]

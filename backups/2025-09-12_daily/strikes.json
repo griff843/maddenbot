@@ -1,0 +1,34 @@
+{
+  "123456789": [
+    {
+      "id": "5VO7IQQ4F",
+      "reason": "Test strike 1",
+      "issuerId": "commissioner1",
+      "timestamp": "2025-09-08T16:33:56.312Z",
+      "automatic": false
+    }
+  ],
+  "987654321": [
+    {
+      "id": "Z40RJAL9B",
+      "reason": "Conceded game without commissioner approval (Game: game-003)",
+      "issuerId": "SYSTEM",
+      "timestamp": "2025-09-08T16:33:56.320Z",
+      "automatic": true
+    },
+    {
+      "id": "XMPMKCMVJ",
+      "reason": "Conceded game without commissioner approval (Game: game-003)",
+      "issuerId": "SYSTEM",
+      "timestamp": "2025-09-08T16:33:56.321Z",
+      "automatic": true
+    },
+    {
+      "id": "MUFJUB3YQ",
+      "reason": "Final strike test",
+      "issuerId": "commissioner1",
+      "timestamp": "2025-09-08T16:33:56.323Z",
+      "automatic": false
+    }
+  ]
+}

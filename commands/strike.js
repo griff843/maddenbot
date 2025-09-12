@@ -1,5 +1,5 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
-const { loadData, saveData } = require('../services/storage');
+const StrikeService = require('../services/strike-service');
 const config = require('../config');
 
 module.exports = {
@@ -36,19 +36,19 @@ module.exports = {
     )
     .addSubcommand(subcommand =>
       subcommand
-        .setName('remove')
-        .setDescription('Remove a strike from a user (Commissioner only)')
+        .setName('clear')
+        .setDescription('Clear strikes from a user (Commissioner only)')
         .addUserOption(option =>
           option
             .setName('user')
-            .setDescription('User to remove strike from')
+            .setDescription('User to clear strikes from')
             .setRequired(true)
         )
         .addIntegerOption(option =>
           option
-            .setName('strike_id')
-            .setDescription('Strike ID to remove')
-            .setRequired(true)
+            .setName('count')
+            .setDescription('Number of strikes to clear (default: all)')
+            .setRequired(false)
             .setMinValue(1)
         )
     ),
@@ -56,12 +56,12 @@ module.exports = {
   async execute(interaction) {
     const subcommand = interaction.options.getSubcommand();
 
-    // Check for commissioner permissions on add/remove commands
-    if (['add', 'remove'].includes(subcommand)) {
+    // Check for commissioner permissions on add/clear commands
+    if (['add', 'clear'].includes(subcommand)) {
       const commissionerRoleId = config.getCommissionerRoleId();
       if (!interaction.member || !interaction.member.roles || !interaction.member.roles.cache.has(commissionerRoleId)) {
         await interaction.reply({
-          content: '❌ Only commissioners can add or remove strikes.',
+          content: '❌ Only commissioners can add or clear strikes.',
           ephemeral: true
         });
         return;
@@ -78,8 +78,8 @@ module.exports = {
         case 'list':
           await this.handleList(interaction);
           break;
-        case 'remove':
-          await this.handleRemove(interaction);
+        case 'clear':
+          await this.handleClear(interaction);
           break;
       }
     } catch (error) {
@@ -95,46 +95,31 @@ module.exports = {
     const targetUser = interaction.options.getUser('user');
     const reason = interaction.options.getString('reason');
 
-    const strikes = loadData('strikes') || {};
-    if (!strikes[targetUser.id]) {
-      strikes[targetUser.id] = [];
-    }
-
-    const newStrike = {
-      id: strikes[targetUser.id].length + 1,
-      reason: reason,
-      addedBy: interaction.user.id,
-      timestamp: Date.now()
-    };
-
-    strikes[targetUser.id].push(newStrike);
-    saveData('strikes', strikes);
-
-    const totalStrikes = strikes[targetUser.id].length;
+    const result = await StrikeService.addStrike(targetUser.id, reason, interaction.user.id);
     
     const embed = new EmbedBuilder()
       .setTitle('⚠️ Strike Added')
-      .setColor(0xff6600)
+      .setColor(result.totalStrikes >= 3 ? 0xff0000 : 0xff6600)
       .addFields(
         { name: 'User', value: `<@${targetUser.id}>`, inline: true },
         { name: 'Reason', value: reason, inline: true },
-        { name: 'Total Strikes', value: `${totalStrikes}`, inline: true },
-        { name: 'Added By', value: `<@${interaction.user.id}>`, inline: true }
+        { name: 'Total Strikes', value: `${result.totalStrikes}/3`, inline: true },
+        { name: 'Added By', value: `<@${interaction.user.id}>`, inline: true },
+        { name: 'Strike ID', value: `#${result.strike.id}`, inline: true }
       )
       .setTimestamp();
 
     // Add warning for multiple strikes
-    if (totalStrikes >= 3) {
-      embed.setColor(0xff0000);
+    if (result.totalStrikes >= 3) {
       embed.addFields({
-        name: '🚨 Warning',
-        value: 'User has 3 or more strikes and may face suspension.',
+        name: '🚨 REMOVAL REQUIRED',
+        value: '**Player has reached 3 strikes and should be removed from league!**',
         inline: false
       });
-    } else if (totalStrikes >= 2) {
+    } else if (result.totalStrikes === 2) {
       embed.addFields({
-        name: '⚠️ Notice',
-        value: 'User is approaching strike limit.',
+        name: '⚠️ Warning',
+        value: 'Player is one strike away from removal.',
         inline: false
       });
     }
@@ -144,85 +129,124 @@ module.exports = {
     }
 
     await interaction.editReply({ embeds: [embed] });
+
+    // Auto-notification for 3 strikes
+    if (result.totalStrikes >= 3) {
+      await interaction.followUp({
+        content: `🚨 <@${targetUser.id}> has reached 3 strikes and should be removed from the league. Commissioner action required.`,
+        ephemeral: false
+      });
+    }
   },
 
   async handleList(interaction) {
-    const targetUser = interaction.options.getUser('user') || interaction.user;
-    const strikes = loadData('strikes') || {};
-    const userStrikes = strikes[targetUser.id] || [];
+    const targetUser = interaction.options.getUser('user');
 
-    const embed = new EmbedBuilder()
-      .setTitle(`📋 Strikes - ${targetUser.displayName || targetUser.username}`)
-      .setThumbnail(targetUser.displayAvatarURL())
-      .setColor(userStrikes.length === 0 ? 0x00ff00 : userStrikes.length >= 3 ? 0xff0000 : 0xff6600);
-
-    if (userStrikes.length === 0) {
-      embed.setDescription('✅ No strikes on record');
-    } else {
-      embed.setDescription(`**Total Strikes: ${userStrikes.length}**`);
+    if (targetUser) {
+      // List strikes for specific user
+      const userStrikes = await StrikeService.getUserStrikes(targetUser.id);
       
+      if (userStrikes.length === 0) {
+        return interaction.editReply({
+          content: `<@${targetUser.id}> has no strikes.`
+        });
+      }
+
+      const embed = new EmbedBuilder()
+        .setTitle(`⚠️ Strikes - ${targetUser.displayName || targetUser.username}`)
+        .setThumbnail(targetUser.displayAvatarURL())
+        .setColor(userStrikes.length >= 3 ? 0xff0000 : userStrikes.length >= 2 ? 0xff6600 : 0x00ff00)
+        .addFields({
+          name: 'Total Strikes',
+          value: `${userStrikes.length}/3`,
+          inline: true
+        });
+
       userStrikes.forEach((strike, index) => {
         const date = new Date(strike.timestamp).toLocaleDateString();
+        const issuer = strike.automatic ? '🤖 SYSTEM' : `<@${strike.issuerId}>`;
         embed.addFields({
-          name: `Strike #${strike.id}`,
-          value: `**Reason:** ${strike.reason}\n**Added:** ${date}\n**By:** <@${strike.addedBy}>`,
+          name: `Strike #${strike.id} (${index + 1}/${userStrikes.length})`,
+          value: `**Reason:** ${strike.reason}\n**Date:** ${date}\n**Issued By:** ${issuer}`,
           inline: false
         });
       });
 
-      // Add status message
+      // Add status
       if (userStrikes.length >= 3) {
         embed.addFields({
           name: '🚨 Status',
-          value: 'User has reached strike limit and may face suspension.',
+          value: 'REMOVAL REQUIRED - 3 strikes reached',
           inline: false
         });
-      } else if (userStrikes.length >= 2) {
+      } else if (userStrikes.length === 2) {
         embed.addFields({
           name: '⚠️ Status',
-          value: 'User is approaching strike limit.',
+          value: 'WARNING - One strike away from removal',
           inline: false
         });
       }
+
+      if (config.isTestMode()) {
+        embed.setFooter({ text: '(TEST MODE)' });
+      }
+
+      await interaction.editReply({ embeds: [embed] });
+
+    } else {
+      // List all users with strikes
+      const allStrikes = await StrikeService.getAllStrikes();
+      
+      if (Object.keys(allStrikes).length === 0) {
+        return interaction.editReply({
+          content: 'No players currently have strikes.'
+        });
+      }
+
+      const embed = new EmbedBuilder()
+        .setTitle('⚠️ All Player Strikes')
+        .setColor(0xff6600);
+
+      for (const [userId, strikes] of Object.entries(allStrikes)) {
+        const strikeCount = strikes.length;
+        const status = strikeCount >= 3 ? '🚨 REMOVAL' : strikeCount === 2 ? '⚠️ WARNING' : '✅ ACTIVE';
+        
+        embed.addFields({
+          name: `<@${userId}>`,
+          value: `${strikeCount}/3 strikes - ${status}`,
+          inline: true
+        });
+      }
+
+      if (config.isTestMode()) {
+        embed.setFooter({ text: '(TEST MODE)' });
+      }
+
+      await interaction.editReply({ embeds: [embed] });
     }
-
-    if (config.isTestMode()) {
-      embed.setFooter({ text: '(TEST MODE)' });
-    }
-
-    embed.setTimestamp();
-
-    await interaction.editReply({ embeds: [embed] });
   },
 
-  async handleRemove(interaction) {
+  async handleClear(interaction) {
     const targetUser = interaction.options.getUser('user');
-    const strikeId = interaction.options.getInteger('strike_id');
+    const count = interaction.options.getInteger('count');
 
-    const strikes = loadData('strikes') || {};
-    const userStrikes = strikes[targetUser.id] || [];
-
-    const strikeIndex = userStrikes.findIndex(s => s.id === strikeId);
+    const result = await StrikeService.clearStrikes(targetUser.id, count, interaction.user.id);
     
-    if (strikeIndex === -1) {
+    if (result.clearedCount === 0) {
       await interaction.editReply({
-        content: `❌ Strike #${strikeId} not found for ${targetUser.displayName || targetUser.username}.`,
-        ephemeral: true
+        content: `<@${targetUser.id}> has no strikes to clear.`
       });
       return;
     }
 
-    const removedStrike = userStrikes.splice(strikeIndex, 1)[0];
-    saveData('strikes', strikes);
-
     const embed = new EmbedBuilder()
-      .setTitle('✅ Strike Removed')
+      .setTitle('✅ Strikes Cleared')
       .setColor(0x00ff00)
       .addFields(
         { name: 'User', value: `<@${targetUser.id}>`, inline: true },
-        { name: 'Strike Reason', value: removedStrike.reason, inline: true },
-        { name: 'Remaining Strikes', value: `${userStrikes.length}`, inline: true },
-        { name: 'Removed By', value: `<@${interaction.user.id}>`, inline: true }
+        { name: 'Strikes Cleared', value: `${result.clearedCount}`, inline: true },
+        { name: 'Remaining Strikes', value: `${result.remainingStrikes}/3`, inline: true },
+        { name: 'Cleared By', value: `<@${interaction.user.id}>`, inline: true }
       )
       .setTimestamp();
 

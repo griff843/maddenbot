@@ -1,0 +1,114 @@
+{
+  "mode": "ENABLED",
+  "speed": 10,
+  "activeSimulations": {
+    "sim_1757465495016_4d6fbeef": {
+      "id": "sim_1757465495016_4d6fbeef",
+      "teamName": "Commanders",
+      "initiatorId": "471717996856082442",
+      "status": "ACTIVE",
+      "startedAt": 1757465495016,
+      "participants": [],
+      "currentBid": 60,
+      "currentBidder": null,
+      "bidHistory": [],
+      "phase": "ACTIVE_BIDDING",
+      "round": 1,
+      "maxRounds": 2,
+      "speedMultiplier": 60,
+      "settings": {
+        "allowRealUsers": false,
+        "mockDMs": true,
+        "showAllNotifications": true,
+        "acceleratedTimers": true,
+        "demoChannel": null,
+        "participantCount": 3,
+        "maxRounds": 2,
+        "speed": 60,
+        "startingBid": 50
+      },
+      "threadId": "1415137598690693250",
+      "messageIds": [],
+      "notifications": {
+        "sent": [],
+        "queued": []
+      }
+    },
+    "sim_1757465607182_598e17b5": {
+      "id": "sim_1757465607182_598e17b5",
+      "teamName": "Chargers",
+      "initiatorId": "471717996856082442",
+      "status": "ACTIVE",
+      "startedAt": 1757465607182,
+      "participants": [],
+      "currentBid": 40,
+      "currentBidder": null,
+      "bidHistory": [],
+      "phase": "ACTIVE_BIDDING",
+      "round": 1,
+      "maxRounds": 3,
+      "speedMultiplier": 30,
+      "settings": {
+        "allowRealUsers": false,
+        "mockDMs": true,
+        "showAllNotifications": true,
+        "acceleratedTimers": true,
+        "demoChannel": null,
+        "participantCount": 4,
+        "speed": 30,
+        "startingBid": 40,
+        "focusFeature": "notifications"
+      },
+      "threadId": "1415138068821708831",
+      "messageIds": [],
+      "notifications": {
+        "sent": [],
+        "queued": []
+      }
+    },
+    "sim_1757534884914_f033625d": {
+      "id": "sim_1757534884914_f033625d",
+      "teamName": "Chargers",
+      "initiatorId": "471717996856082442",
+      "status": "ACTIVE",
+      "startedAt": 1757534884914,
+      "participants": [],
+      "currentBid": 40,
+      "currentBidder": null,
+      "bidHistory": [],
+      "phase": "ACTIVE_BIDDING",
+      "round": 1,
+      "maxRounds": 3,
+      "speedMultiplier": 40,
+      "settings": {
+        "allowRealUsers": false,
+        "mockDMs": true,
+        "showAllNotifications": true,
+        "acceleratedTimers": true,
+        "demoChannel": null,
+        "participantCount": 2,
+        "speed": 40,
+        "startingBid": 40,
+        "maxRounds": 3,
+        "triggerExtensions": false
+      },
+      "threadId": "1415428645530370211",
+      "messageIds": [],
+      "notifications": {
+        "sent": [],
+        "queued": []
+      }
+    }
+  },
+  "simulationHistory": [],
+  "demoParticipants": [],
+  "settings": {
+    "allowRealUsers": false,
+    "mockDMs": true,
+    "showAllNotifications": true,
+    "acceleratedTimers": true,
+    "demoChannel": null
+  },
+  "lastToggled": 1757465311176,
+  "toggledBy": "471717996856082442"
+}

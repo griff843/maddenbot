@@ -1,0 +1,37 @@
+{
+  "T1_Eagles": {"name": "Eagles", "tier": "T1", "price": 50},
+  "T1_Ravens": {"name": "Ravens", "tier": "T1", "price": 50},
+  "T1_Chiefs": {"name": "Chiefs", "tier": "T1", "price": 50},
+  "T1_Lions": {"name": "Lions", "tier": "T1", "price": 50},
+  
+  "T2_Steelers": {"name": "Steelers", "tier": "T2", "price": 40},
+  "T2_Cowboys": {"name": "Cowboys", "tier": "T2", "price": 40},
+  "T2_49ers": {"name": "49ers", "tier": "T2", "price": 40},
+  "T2_Seahawks": {"name": "Seahawks", "tier": "T2", "price": 40},
+  "T2_Chargers": {"name": "Chargers", "tier": "T2", "price": 40},
+  "T2_Bills": {"name": "Bills", "tier": "T2", "price": 40},
+  "T2_Commanders": {"name": "Commanders", "tier": "T2", "price": 40},
+  "T2_Buccaneers": {"name": "Buccaneers", "tier": "T2", "price": 40},
+  "T2_Dolphins": {"name": "Dolphins", "tier": "T2", "price": 40},
+  
+  "T3_Packers": {"name": "Packers", "tier": "T3", "price": 30},
+  "T3_Falcons": {"name": "Falcons", "tier": "T3", "price": 30},
+  "T3_Browns": {"name": "Browns", "tier": "T3", "price": 30},
+  "T3_Vikings": {"name": "Vikings", "tier": "T3", "price": 30},
+  "T3_Broncos": {"name": "Broncos", "tier": "T3", "price": 30},
+  "T3_Giants": {"name": "Giants", "tier": "T3", "price": 30},
+  "T3_Texans": {"name": "Texans", "tier": "T3", "price": 30},
+  "T3_Jets": {"name": "Jets", "tier": "T3", "price": 30},
+  "T3_Bengals": {"name": "Bengals", "tier": "T3", "price": 30},
+  "T3_Rams": {"name": "Rams", "tier": "T3", "price": 30},
+  "T3_Raiders": {"name": "Raiders", "tier": "T3", "price": 30},
+  
+  "T4_Bears": {"name": "Bears", "tier": "T4", "price": 15},
+  "T4_Patriots": {"name": "Patriots", "tier": "T4", "price": 15},
+  "T4_Titans": {"name": "Titans", "tier": "T4", "price": 15},
+  "T4_Jaguars": {"name": "Jaguars", "tier": "T4", "price": 15},
+  "T4_Colts": {"name": "Colts", "tier": "T4", "price": 15},
+  "T4_Cardinals": {"name": "Cardinals", "tier": "T4", "price": 15},
+  "T4_Panthers": {"name": "Panthers", "tier": "T4", "price": 15},
+  "T4_Saints": {"name": "Saints", "tier": "T4", "price": 15}
+}

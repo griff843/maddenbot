@@ -1,10 +1,10 @@
 [
   {
-    "id": "cmd-init-1757168554632",
-    "type": "init",
+    "id": "cmd-hooks-1757437046902",
+    "type": "hooks",
     "success": true,
-    "duration": 58234.617999999995,
-    "timestamp": 1757168612868,
+    "duration": 19.573000000000036,
+    "timestamp": 1757437046922,
     "metadata": {}
   }
 ]
