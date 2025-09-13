@@ -140,38 +140,46 @@ module.exports = {
             .setDescription('Team name to reset')
             .setRequired(true)
         )
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('assist-claim')
+        .setDescription('Help a user claim a team (for non-tech-savvy users)')
+        .addUserOption(option =>
+          option
+            .setName('user')
+            .setDescription('User you are helping to claim a team')
+            .setRequired(true)
+        )
+        .addStringOption(option =>
+          option
+            .setName('team')
+            .setDescription('Team name to claim for the user')
+            .setRequired(true)
+            .setAutocomplete(true)
+        )
+        .addStringOption(option =>
+          option
+            .setName('reason')
+            .setDescription('Reason for assistance (optional)')
+            .setRequired(false)
+        )
     ),
 
   async execute(interaction) {
     const commissionerRoleId = config.getCommissionerRoleId();
-    
+
     // Temporary bypass for testing - remove this in production
     const isOwner = interaction.user.id === '471717996856082442' || interaction.user.id === '233696120825724938';
-    
-    // Custom validation for admin commands
-    const validation = validateContext(interaction, {
-      requireGuild: true,
-      requireMember: true
-    });
-    
-    if (!validation.valid) {
-      await interaction.reply({
-        content: validation.errors.join('\n'),
-        flags: 64 // EPHEMERAL flag
-      });
-      return;
-    }
-    
-    // Check permissions after validation
-    if (!isOwner && (!interaction.member.roles || !interaction.member.roles.cache.has(commissionerRoleId))) {
-      await interaction.reply({
-        content: '❌ Only commissioners can use admin commands.',
-        flags: 64 // EPHEMERAL flag
-      });
-      return;
-    }
 
     await executeWithSafety(interaction, async (interaction) => {
+      // Check permissions
+      if (!isOwner && (!interaction.member.roles || !interaction.member.roles.cache.has(commissionerRoleId))) {
+        await interaction.editReply({
+          content: '❌ Only commissioners can use admin commands.'
+        });
+        return;
+      }
       const subcommand = interaction.options.getSubcommand();
       
       switch (subcommand) {
@@ -211,8 +219,43 @@ module.exports = {
         case 'reset-team-status':
           await this.handleResetTeamStatus(interaction);
           break;
+        case 'assist-claim':
+          await this.handleAssistClaim(interaction);
+          break;
+        case 'refresh-teams':
+          await this.handleRefreshTeams(interaction);
+          break;
       }
-    }, { ephemeral: true });
+    }, {
+      requirements: {
+        requireGuild: true,
+        requireMember: true
+      },
+      ephemeral: true
+    });
+  },
+
+  async autocomplete(interaction) {
+    const subcommand = interaction.options.getSubcommand();
+
+    if (subcommand === 'assist-claim') {
+      const focusedValue = interaction.options.getFocused();
+      const teamService = require('../services/teams');
+      const allTeams = teamService.getAllTeamsWithStatus();
+
+      const availableTeams = [];
+      for (const team of allTeams) {
+        if (team.status === 'available') {
+          availableTeams.push({ name: team.name, value: team.name });
+        }
+      }
+
+      const filtered = availableTeams.filter(team =>
+        team.name.toLowerCase().includes(focusedValue.toLowerCase())
+      ).slice(0, 25); // Discord limits to 25 choices
+
+      await interaction.respond(filtered);
+    }
   },
 
   async handleSetChannels(interaction) {
@@ -793,8 +836,7 @@ module.exports = {
     } catch (error) {
       console.error('Error generating dashboard:', error);
       await interaction.editReply({
-        content: '❌ Failed to generate dashboard. Please try again.',
-        ephemeral: true
+        content: '❌ Failed to generate dashboard. Please try again.'
       });
     }
   },
@@ -803,7 +845,8 @@ module.exports = {
     const targetUser = interaction.options.getUser('user');
     const teamName = interaction.options.getString('team');
     const reason = interaction.options.getString('reason') || 'Commissioner cancellation';
-    
+    const { safeReply } = require('../utils/interaction');
+
     try {
       const { PaymentApprovalService } = require('../services/payment-approval');
       const { UnifiedPaymentService } = require('../services/payments/unified-payment-service');
@@ -844,7 +887,7 @@ module.exports = {
       const totalPendingItems = pendingTeamClaims.length + pendingApprovals.length + teamClaimManagerClaims.length;
       
       if (totalPendingItems === 0) {
-        await interaction.editReply({
+        await safeReply(interaction, {
           content: `❌ No pending team claims found for <@${targetUser.id}>${teamName ? ` for team ${teamName}` : ''}`,
           ephemeral: true
         });
@@ -907,7 +950,7 @@ module.exports = {
         )
         .setTimestamp();
       
-      await interaction.editReply({
+      await safeReply(interaction, {
         embeds: [embed],
         ephemeral: true
       });
@@ -916,7 +959,7 @@ module.exports = {
       
     } catch (error) {
       console.error('Error cancelling claim:', error);
-      await interaction.editReply({
+      await safeReply(interaction, {
         content: '❌ Failed to cancel claim. Please try again.',
         ephemeral: true
       });
@@ -1024,11 +1067,12 @@ module.exports = {
   async handleForceClearBids(interaction) {
     const teamName = interaction.options.getString('team');
     const { loadData, saveData } = require('../services/storage');
-    
+    const { safeReply } = require('../utils/interaction');
+
     try {
       const bids = loadData('bids') || {};
       let clearedCount = 0;
-      
+
       if (teamName) {
         // Clear specific team
         if (bids[teamName]) {
@@ -1040,9 +1084,9 @@ module.exports = {
         clearedCount = Object.keys(bids).length;
         Object.keys(bids).forEach(key => delete bids[key]);
       }
-      
+
       saveData('bids', bids);
-      
+
       const embed = new EmbedBuilder()
         .setTitle('🔨 Force Clear Bids')
         .setColor(0xff9900)
@@ -1052,13 +1096,13 @@ module.exports = {
           { name: '👑 Admin', value: `<@${interaction.user.id}>`, inline: true }
         )
         .setTimestamp();
-      
-      await interaction.editReply({ embeds: [embed] });
+
+      await safeReply(interaction, { embeds: [embed], ephemeral: true });
       console.log(`🔨 Admin force cleared ${clearedCount} bid wars`);
-      
+
     } catch (error) {
       console.error('Error force clearing bids:', error);
-      await interaction.editReply({
+      await safeReply(interaction, {
         content: '❌ Failed to force clear bids',
         ephemeral: true
       });
@@ -1068,6 +1112,7 @@ module.exports = {
   async handleForceClearClaims(interaction) {
     const targetUser = interaction.options.getUser('user');
     const { loadData, saveData } = require('../services/storage');
+    const { safeReply } = require('../utils/interaction');
     const teamClaimManager = require('../services/team-claim-manager');
 
     try {
@@ -1095,7 +1140,7 @@ module.exports = {
 
       // Also clear all timers to prevent phantom expiry events
       teamClaimManager.claimTimers.clear();
-      
+
       const embed = new EmbedBuilder()
         .setTitle('🔨 Force Clear Claims')
         .setColor(0xff9900)
@@ -1105,13 +1150,19 @@ module.exports = {
           { name: '👑 Admin', value: `<@${interaction.user.id}>`, inline: true }
         )
         .setTimestamp();
-      
-      await interaction.editReply({ embeds: [embed] });
+
+      await safeReply(interaction, { embeds: [embed], ephemeral: true });
       console.log(`🔨 Admin force cleared ${clearedCount} pending claims`);
-      
+
+      // Refresh team list after clearing claims
+      const teamListService = require('../services/teamListService');
+      teamListService.postTeamList(interaction.guild).catch(error => {
+        console.error('⚠️ Team list refresh failed after clearing claims:', error);
+      });
+
     } catch (error) {
       console.error('Error force clearing claims:', error);
-      await interaction.editReply({
+      await safeReply(interaction, {
         content: '❌ Failed to force clear claims',
         ephemeral: true
       });
@@ -1276,6 +1327,180 @@ module.exports = {
       console.error('Error resetting team status:', error);
       await interaction.editReply({
         content: '❌ Failed to reset team status',
+        ephemeral: true
+      });
+    }
+  },
+
+  async handleAssistClaim(interaction) {
+    try {
+      const targetUser = interaction.options.getUser('user');
+      const teamName = interaction.options.getString('team');
+      const reason = interaction.options.getString('reason') || 'Commissioner assistance';
+
+      const { teamUtils } = require('../data/teams');
+      const teamClaimManager = require('../services/team-claim-manager');
+      const biddingService = require('../services/bidding');
+
+      // Validate team name
+      if (!teamUtils.isValidTeam(teamName)) {
+        await interaction.editReply({
+          content: `❌ Invalid team name: ${teamName}`,
+          ephemeral: true
+        });
+        return;
+      }
+
+      const tier = teamUtils.getTeamTier(teamName);
+      const price = teamUtils.getTeamPrice(teamName);
+      const teamLogo = teamUtils.getTeamLogo(teamName);
+      const teamColor = teamUtils.getTeamColor(teamName);
+
+      // Check if user has an existing claim
+      const existingClaim = await teamClaimManager.getUserActiveClaim(targetUser.id);
+      if (existingClaim) {
+        await interaction.editReply({
+          content: `❌ <@${targetUser.id}> already has an active claim for **${existingClaim.teamName}**. Please cancel it first.`,
+          ephemeral: true
+        });
+        return;
+      }
+
+      // Check team availability
+      const teamService = require('../services/teams');
+      const isAvailable = teamService.isTeamAvailable(teamName);
+      const currentOwner = !isAvailable ? Object.values(teamService.getTeamOwnership()).find(t => t.ownerId && Object.keys(teamService.getTeamOwnership()).find(k => k === teamName)) : null;
+
+      if (!isAvailable) {
+        // Team is owned, start bid war
+        const result = await biddingService.startBidWar(teamName, targetUser.id, interaction.guild, 'ADMIN_ASSISTED_CLAIM');
+        if (result.success) {
+          const embed = new EmbedBuilder()
+            .setTitle('🔥 Assisted Bid War Started!')
+            .setDescription(`**${teamName}** is already claimed, so a bid war has been started for <@${targetUser.id}>`)
+            .addFields(
+              { name: '🏈 Team', value: teamName, inline: true },
+              { name: '🎯 For User', value: `<@${targetUser.id}>`, inline: true },
+              { name: '📍 Bid Thread', value: `<#${result.threadId}>`, inline: true },
+              { name: '👨‍💼 Commissioner', value: `<@${interaction.user.id}>`, inline: true },
+              { name: '📝 Reason', value: reason, inline: false }
+            )
+            .setColor(0xFF4500)
+            .setThumbnail(teamLogo)
+            .setTimestamp();
+
+          await interaction.editReply({ embeds: [embed] });
+
+          // Notify the user via DM
+          try {
+            const userEmbed = new EmbedBuilder()
+              .setTitle('🔥 Bid War Started For You!')
+              .setDescription(`A commissioner has started a bid war for **${teamName}** on your behalf.`)
+              .addFields(
+                { name: '📍 Location', value: `<#${result.threadId}>`, inline: true },
+                { name: '💰 Starting Bid', value: `$${price}`, inline: true },
+                { name: '📝 Reason', value: reason, inline: false }
+              )
+              .setColor(teamColor)
+              .setThumbnail(teamLogo);
+
+            await targetUser.send({ embeds: [userEmbed] });
+          } catch (dmError) {
+            console.log(`⚠️ Could not DM user ${targetUser.tag} about assisted bid war`);
+          }
+
+        } else {
+          await interaction.editReply({
+            content: `❌ Failed to start bid war for ${teamName}: ${result.error}`,
+            ephemeral: true
+          });
+        }
+        return;
+      }
+
+      // Team is available, proceed with reservation (Tier 2-4) or bid war (Tier 1)
+      const tierConfig = teamService.getTierConfig(tier);
+
+      if (tierConfig.bidOnly) {
+        // Tier 1 - start bid war
+        const result = await biddingService.startBidWar(teamName, targetUser.id, interaction.guild, 'ADMIN_ASSISTED_T1_CLAIM');
+        if (result.success) {
+          const embed = new EmbedBuilder()
+            .setTitle('👑 Assisted Tier 1 Bid Started!')
+            .setDescription(`**${teamName}** bid war has been started for <@${targetUser.id}>`)
+            .addFields(
+              { name: '🏈 Team', value: teamName, inline: true },
+              { name: '🎯 For User', value: `<@${targetUser.id}>`, inline: true },
+              { name: '📍 Bid Thread', value: `<#${result.threadId}>`, inline: true },
+              { name: '👨‍💼 Commissioner', value: `<@${interaction.user.id}>`, inline: true },
+              { name: '📝 Reason', value: reason, inline: false }
+            )
+            .setColor(0xFF0000)
+            .setThumbnail(teamLogo)
+            .setTimestamp();
+
+          await interaction.editReply({ embeds: [embed] });
+        } else {
+          await interaction.editReply({
+            content: `❌ Failed to start Tier 1 bid for ${teamName}: ${result.error}`,
+            ephemeral: true
+          });
+        }
+      } else {
+        // Tier 2-4 - start reservation
+        const result = await teamClaimManager.startTeamReservation(targetUser.id, teamName, price, tier, interaction.guild);
+        if (result.success) {
+          const challengeExpires = Math.floor(result.challengeDeadline / 1000);
+          const embed = new EmbedBuilder()
+            .setTitle('🔒 Assisted Team Reservation!')
+            .setDescription(`**${teamName}** has been reserved for <@${targetUser.id}>`)
+            .addFields(
+              { name: '🏈 Team', value: teamName, inline: true },
+              { name: '💰 Price', value: `$${price}`, inline: true },
+              { name: '⏰ Challenge Window', value: `<t:${challengeExpires}:R>`, inline: true },
+              { name: '🎯 For User', value: `<@${targetUser.id}>`, inline: true },
+              { name: '👨‍💼 Commissioner', value: `<@${interaction.user.id}>`, inline: true },
+              { name: '📝 Reason', value: reason, inline: false }
+            )
+            .setColor(teamColor)
+            .setThumbnail(teamLogo)
+            .setTimestamp();
+
+          await interaction.editReply({ embeds: [embed] });
+
+          // Notify the user via DM
+          try {
+            const userEmbed = new EmbedBuilder()
+              .setTitle('🔒 Team Reserved For You!')
+              .setDescription(`A commissioner has reserved **${teamName}** for you.`)
+              .addFields(
+                { name: '💰 Price', value: `$${price}`, inline: true },
+                { name: '⏰ Challenge Window', value: `<t:${challengeExpires}:R>`, inline: true },
+                { name: '📋 What happens next?', value: `• **2 hours** for others to challenge\n• If unchallenged, you'll get payment instructions\n• If challenged, a bid war will start`, inline: false },
+                { name: '📝 Reason', value: reason, inline: false }
+              )
+              .setColor(teamColor)
+              .setThumbnail(teamLogo);
+
+            await targetUser.send({ embeds: [userEmbed] });
+          } catch (dmError) {
+            console.log(`⚠️ Could not DM user ${targetUser.tag} about assisted reservation`);
+          }
+
+        } else {
+          await interaction.editReply({
+            content: `❌ Failed to reserve ${teamName}: ${result.error}`,
+            ephemeral: true
+          });
+        }
+      }
+
+      console.log(`🤝 Commissioner ${interaction.user.tag} assisted ${targetUser.tag} with claiming ${teamName}`);
+
+    } catch (error) {
+      console.error('Error in assist claim:', error);
+      await interaction.editReply({
+        content: '❌ Failed to assist with team claim',
         ephemeral: true
       });
     }
