@@ -251,26 +251,26 @@ module.exports = {
     // Get team details
     const tierInfo = teamService.getTierConfig(tier);
     const price = tierInfo.startPrice;
-    
+
     // Start team reservation with 2-hour challenge window (Tier 2-4)
     const reservationResult = await teamClaimManager.startTeamReservation(userId, teamName, price, tier, guild);
-    
+
     if (reservationResult.success) {
       // Show reservation confirmation with challenge window info
       const challengeExpires = Math.floor(reservationResult.challengeDeadline / 1000);
-      
+
       const embed = new EmbedBuilder()
         .setTitle(`🔒 Team Reserved: ${teamName}`)
         .setDescription(`**${teamName}** has been reserved for you!`)
         .addFields(
           { name: '💰 Price', value: `$${price}`, inline: true },
-          { name: '🏆 Tier', value: getTierDisplay(tier), inline: true },
+          { name: '🏆 Tier', value: `${getTierDisplay(tier).name || tier}`, inline: true },
           { name: '⏰ Challenge Window', value: `<t:${challengeExpires}:R>`, inline: true },
           { name: '📋 What happens next?', value: `• **2 hours** for others to challenge your claim\n• If unchallenged, you'll have **24 hours** to pay\n• If challenged, a bid war will start`, inline: false }
         )
         .setColor(getTierColor(tier))
         .setFooter({ text: 'You can only have one active claim at a time' });
-      
+
       await interaction.editReply({
         embeds: [embed],
         flags: 64
