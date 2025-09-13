@@ -1068,11 +1068,12 @@ module.exports = {
   async handleForceClearClaims(interaction) {
     const targetUser = interaction.options.getUser('user');
     const { loadData, saveData } = require('../services/storage');
-    
+    const teamClaimManager = require('../services/team-claim-manager');
+
     try {
       const pendingClaims = loadData('pending-claims') || {};
       let clearedCount = 0;
-      
+
       if (targetUser) {
         // Clear specific user's claims
         Object.keys(pendingClaims).forEach(key => {
@@ -1086,8 +1087,14 @@ module.exports = {
         clearedCount = Object.keys(pendingClaims).length;
         Object.keys(pendingClaims).forEach(key => delete pendingClaims[key]);
       }
-      
+
       saveData('pending-claims', pendingClaims);
+
+      // CRITICAL: Update TeamClaimManager's in-memory cache to match storage
+      teamClaimManager.pendingClaims = pendingClaims;
+
+      // Also clear all timers to prevent phantom expiry events
+      teamClaimManager.claimTimers.clear();
       
       const embed = new EmbedBuilder()
         .setTitle('🔨 Force Clear Claims')
