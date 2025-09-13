@@ -70,6 +70,22 @@ class BiddingService {
     this.activeBids[teamName] = bidData;
     saveData('bids', this.activeBids);
 
+    // Send initial bid war instructions
+    await thread.send({
+      content: `🔥 **Bid War Started for ${teamName}!**\n\n` +
+               `**Quick Bidding Instructions:**\n` +
+               `• Type \`!${tierInfo.startPrice + tierInfo.minIncrement}\` or higher to bid\n` +
+               `• Example: \`!55\` places a $55 bid\n` +
+               `• Type \`!status\` to check current bid\n` +
+               `• Type \`!help\` for more commands\n\n` +
+               `**Current Status:**\n` +
+               `Starting bid: **$${tierInfo.startPrice}**\n` +
+               `Minimum increment: **$${tierInfo.minIncrement}**\n` +
+               `Current leader: <@${initiatorId}>\n` +
+               `Next minimum bid: **$${tierInfo.startPrice + tierInfo.minIncrement}**\n\n` +
+               `⏰ Bid war ends in ${tierInfo.timeoutHours} hours or when no new bids for 2 hours.`
+    });
+
     // Set timeout timer
     this.setBidTimer(teamName, bidData.expiresAt);
 

@@ -24,7 +24,8 @@ const client = new Client({
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessageReactions,
-    GatewayIntentBits.DirectMessages
+    GatewayIntentBits.DirectMessages,
+    GatewayIntentBits.MessageContent
   ]
 });
 
@@ -496,21 +497,86 @@ client.on(Events.InteractionCreate, async (interaction) => {
   }
 });
 
-// Message handler for DMs (sealed bid responses)
+// Message handler for DMs and bid war threads
 client.on(Events.MessageCreate, async (message) => {
   try {
-    // Only handle DMs to the bot (not from bots)
-    if (message.guild || message.author.bot) return;
+    // Skip bot messages
+    if (message.author.bot) return;
     
-    // Import DM handler (lazy loading to avoid circular dependencies)
-    const dmHandler = require('./services/bidding/dm-handler');
+    // Handle bid war threads (in guilds)
+    if (message.guild && message.channel.isThread()) {
+      console.log(`💬 Thread message from ${message.author.username}: "${message.content}" in thread ${message.channel.name} (${message.channel.id})`);
+      
+      // Check if this is a bid war thread
+      const biddingService = require('./services/bidding');
+      const activeBids = biddingService.getActiveBids();
+      console.log(`🔍 Active bids:`, Object.keys(activeBids));
+      
+      // Find if this thread is a bid war thread
+      const bidWar = Object.values(activeBids).find(bid => bid.threadId === message.channel.id);
+      
+      if (bidWar) {
+        // Check if message is a bid command (!amount)
+        const bidMatch = message.content.match(/^!(\d+)$/);
+        if (bidMatch) {
+          const amount = parseInt(bidMatch[1]);
+          
+          // Validate bid amount
+          if (amount <= bidWar.currentBid) {
+            await message.reply(`❌ Bid must be higher than current bid of $${bidWar.currentBid}. Minimum: $${bidWar.currentBid + bidWar.minIncrement}`);
+            return;
+          }
+          
+          if (amount < bidWar.currentBid + bidWar.minIncrement) {
+            await message.reply(`❌ Minimum bid increment is $${bidWar.minIncrement}. Next minimum bid: $${bidWar.currentBid + bidWar.minIncrement}`);
+            return;
+          }
+          
+          // Process the bid
+          const result = await biddingService.placeBid(bidWar.teamKey, message.author.id, amount, message.guild);
+          
+          if (result.success) {
+            // Send success message with next minimum
+            const nextMin = amount + bidWar.minIncrement;
+            await message.reply(`✅ <@${message.author.id}> bid **$${amount}** • Next minimum: **$${nextMin}**`);
+            
+            // Update thread topic if possible
+            try {
+              await message.channel.setName(`${bidWar.teamKey} - $${amount} by ${message.author.username}`);
+            } catch (err) {
+              // Ignore if we can't update thread name
+            }
+          } else {
+            await message.reply(`❌ ${result.error}`);
+          }
+          return;
+        }
+        
+        // Check for other quick commands
+        if (message.content.toLowerCase() === '!status') {
+          await message.reply(`📊 **Current Status**\nTeam: ${bidWar.teamKey}\nCurrent Bid: $${bidWar.currentBid}\nCurrent Leader: <@${bidWar.currentBidder}>\nNext Minimum: $${bidWar.currentBid + bidWar.minIncrement}`);
+          return;
+        }
+        
+        if (message.content.toLowerCase() === '!help') {
+          await message.reply(`**Quick Bid Commands:**\n\`!50\` - Place a bid for $50\n\`!status\` - Check current bid status\n\`!help\` - Show this help message\n\nOr use \`/bid place\` for full options`);
+          return;
+        }
+      }
+    }
     
-    // Try to process as sealed bid response
-    const handled = await dmHandler.handleMessage(message);
-    
-    if (!handled) {
-      // Not a sealed bid - could add other DM handlers here in the future
-      console.log(`📩 Unhandled DM from ${message.author.tag}: "${message.content}"`);
+    // Handle DMs (not from guilds)
+    if (!message.guild) {
+      // Import DM handler (lazy loading to avoid circular dependencies)
+      const dmHandler = require('./services/bidding/dm-handler');
+      
+      // Try to process as sealed bid response
+      const handled = await dmHandler.handleMessage(message);
+      
+      if (!handled) {
+        // Not a sealed bid - could add other DM handlers here in the future
+        console.log(`📩 Unhandled DM from ${message.author.tag}: "${message.content}"`);
+      }
     }
   } catch (error) {
     console.error('Error handling DM:', error);

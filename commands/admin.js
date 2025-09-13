@@ -102,6 +102,44 @@ module.exports = {
             .setDescription('Show what would be cleaned without making changes')
             .setRequired(false)
         )
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('force-clear-bids')
+        .setDescription('Force clear all active bid wars')
+        .addStringOption(option =>
+          option
+            .setName('team')
+            .setDescription('Specific team to clear (leave empty for all)')
+            .setRequired(false)
+        )
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('force-clear-claims')
+        .setDescription('Force clear all pending claims')
+        .addUserOption(option =>
+          option
+            .setName('user')
+            .setDescription('Specific user to clear (leave empty for all)')
+            .setRequired(false)
+        )
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('system-status')
+        .setDescription('Show complete system status (claims, bids, orders)')
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('reset-team-status')
+        .setDescription('Reset a team to available status')
+        .addStringOption(option =>
+          option
+            .setName('team')
+            .setDescription('Team name to reset')
+            .setRequired(true)
+        )
     ),
 
   async execute(interaction) {
@@ -160,6 +198,18 @@ module.exports = {
           break;
         case 'cleanup-orders':
           await this.handleCleanupOrders(interaction);
+          break;
+        case 'force-clear-bids':
+          await this.handleForceClearBids(interaction);
+          break;
+        case 'force-clear-claims':
+          await this.handleForceClearClaims(interaction);
+          break;
+        case 'system-status':
+          await this.handleSystemStatus(interaction);
+          break;
+        case 'reset-team-status':
+          await this.handleResetTeamStatus(interaction);
           break;
       }
     }, { ephemeral: true });
@@ -966,6 +1016,259 @@ module.exports = {
       console.error('Error during cleanup:', error);
       await interaction.editReply({
         content: '❌ Failed to perform cleanup. Please try again.',
+        ephemeral: true
+      });
+    }
+  },
+
+  async handleForceClearBids(interaction) {
+    const teamName = interaction.options.getString('team');
+    const { loadData, saveData } = require('../services/storage');
+    
+    try {
+      const bids = loadData('bids') || {};
+      let clearedCount = 0;
+      
+      if (teamName) {
+        // Clear specific team
+        if (bids[teamName]) {
+          delete bids[teamName];
+          clearedCount = 1;
+        }
+      } else {
+        // Clear all bids
+        clearedCount = Object.keys(bids).length;
+        Object.keys(bids).forEach(key => delete bids[key]);
+      }
+      
+      saveData('bids', bids);
+      
+      const embed = new EmbedBuilder()
+        .setTitle('🔨 Force Clear Bids')
+        .setColor(0xff9900)
+        .addFields(
+          { name: '🗑️ Cleared', value: `${clearedCount} bid war(s)`, inline: true },
+          { name: '🎯 Target', value: teamName || 'All teams', inline: true },
+          { name: '👑 Admin', value: `<@${interaction.user.id}>`, inline: true }
+        )
+        .setTimestamp();
+      
+      await interaction.editReply({ embeds: [embed] });
+      console.log(`🔨 Admin force cleared ${clearedCount} bid wars`);
+      
+    } catch (error) {
+      console.error('Error force clearing bids:', error);
+      await interaction.editReply({
+        content: '❌ Failed to force clear bids',
+        ephemeral: true
+      });
+    }
+  },
+
+  async handleForceClearClaims(interaction) {
+    const targetUser = interaction.options.getUser('user');
+    const { loadData, saveData } = require('../services/storage');
+    
+    try {
+      const pendingClaims = loadData('pending-claims') || {};
+      let clearedCount = 0;
+      
+      if (targetUser) {
+        // Clear specific user's claims
+        Object.keys(pendingClaims).forEach(key => {
+          if (pendingClaims[key].userId === targetUser.id) {
+            delete pendingClaims[key];
+            clearedCount++;
+          }
+        });
+      } else {
+        // Clear all claims
+        clearedCount = Object.keys(pendingClaims).length;
+        Object.keys(pendingClaims).forEach(key => delete pendingClaims[key]);
+      }
+      
+      saveData('pending-claims', pendingClaims);
+      
+      const embed = new EmbedBuilder()
+        .setTitle('🔨 Force Clear Claims')
+        .setColor(0xff9900)
+        .addFields(
+          { name: '🗑️ Cleared', value: `${clearedCount} pending claim(s)`, inline: true },
+          { name: '🎯 Target', value: targetUser ? `<@${targetUser.id}>` : 'All users', inline: true },
+          { name: '👑 Admin', value: `<@${interaction.user.id}>`, inline: true }
+        )
+        .setTimestamp();
+      
+      await interaction.editReply({ embeds: [embed] });
+      console.log(`🔨 Admin force cleared ${clearedCount} pending claims`);
+      
+    } catch (error) {
+      console.error('Error force clearing claims:', error);
+      await interaction.editReply({
+        content: '❌ Failed to force clear claims',
+        ephemeral: true
+      });
+    }
+  },
+
+  async handleSystemStatus(interaction) {
+    const { loadData } = require('../services/storage');
+    
+    try {
+      // Load all relevant data
+      const bids = loadData('bids') || {};
+      const pendingClaims = loadData('pending-claims') || {};
+      const orders = loadData('orders') || [];
+      const teams = loadData('teams') || {};
+      const users = loadData('users') || {};
+      
+      // Count statuses
+      const activeBids = Object.keys(bids);
+      const activeClaims = Object.values(pendingClaims).filter(c => c.status === 'pending_payment');
+      const pendingOrders = orders.filter(o => o.status === 'pending');
+      
+      const embed = new EmbedBuilder()
+        .setTitle('🔍 System Status Report')
+        .setColor(0x0099ff)
+        .setTimestamp();
+      
+      // Active Bid Wars
+      if (activeBids.length > 0) {
+        const bidText = activeBids.map(team => {
+          const bid = bids[team];
+          return `• **${team}**: $${bid.currentBid} by <@${bid.currentBidder}>`;
+        }).join('\n');
+        embed.addFields({
+          name: `🔥 Active Bid Wars (${activeBids.length})`,
+          value: bidText.substring(0, 1024),
+          inline: false
+        });
+      } else {
+        embed.addFields({
+          name: '🔥 Active Bid Wars',
+          value: 'None',
+          inline: false
+        });
+      }
+      
+      // Pending Claims
+      if (activeClaims.length > 0) {
+        const claimText = activeClaims.map(claim => {
+          const hoursLeft = Math.ceil((claim.paymentDeadline - Date.now()) / (1000 * 60 * 60));
+          return `• **${claim.teamName}**: <@${claim.userId}> (${hoursLeft}h left)`;
+        }).join('\n');
+        embed.addFields({
+          name: `⏰ Pending Claims (${activeClaims.length})`,
+          value: claimText.substring(0, 1024),
+          inline: false
+        });
+      } else {
+        embed.addFields({
+          name: '⏰ Pending Claims',
+          value: 'None',
+          inline: false
+        });
+      }
+      
+      // Pending Orders
+      if (pendingOrders.length > 0) {
+        embed.addFields({
+          name: `📦 Pending Orders`,
+          value: `${pendingOrders.length} orders awaiting payment`,
+          inline: true
+        });
+      }
+      
+      // System Stats
+      embed.addFields(
+        { name: '👥 Total Users', value: `${Object.keys(users).length}`, inline: true },
+        { name: '🏈 Teams Owned', value: `${Object.keys(teams).length}`, inline: true }
+      );
+      
+      // Quick Actions
+      embed.addFields({
+        name: '🛠️ Quick Actions',
+        value: '`/admin force-clear-bids` - Clear bid wars\n`/admin force-clear-claims` - Clear pending claims\n`/admin cancel-claim` - Cancel specific claim',
+        inline: false
+      });
+      
+      await interaction.editReply({ embeds: [embed] });
+      
+    } catch (error) {
+      console.error('Error getting system status:', error);
+      await interaction.editReply({
+        content: '❌ Failed to get system status',
+        ephemeral: true
+      });
+    }
+  },
+
+  async handleResetTeamStatus(interaction) {
+    const teamName = interaction.options.getString('team');
+    const { loadData, saveData } = require('../services/storage');
+    const teamService = require('../services/teams');
+    
+    try {
+      // Clear from all systems
+      let cleared = [];
+      
+      // 1. Clear from bids
+      const bids = loadData('bids') || {};
+      if (bids[teamName]) {
+        delete bids[teamName];
+        saveData('bids', bids);
+        cleared.push('Active bid war');
+      }
+      
+      // 2. Clear from pending claims
+      const pendingClaims = loadData('pending-claims') || {};
+      Object.keys(pendingClaims).forEach(key => {
+        if (pendingClaims[key].teamName === teamName) {
+          delete pendingClaims[key];
+          cleared.push('Pending claim');
+        }
+      });
+      saveData('pending-claims', pendingClaims);
+      
+      // 3. Clear from team ownership
+      const teams = loadData('teams') || {};
+      if (teams[teamName]) {
+        delete teams[teamName];
+        saveData('teams', teams);
+        cleared.push('Team ownership');
+      }
+      
+      // 4. Clear from orders
+      const orders = loadData('orders') || [];
+      const filteredOrders = orders.filter(o => o.teamId !== teamName && o.teamName !== teamName);
+      if (filteredOrders.length < orders.length) {
+        saveData('orders', filteredOrders);
+        cleared.push(`${orders.length - filteredOrders.length} order(s)`);
+      }
+      
+      const embed = new EmbedBuilder()
+        .setTitle('✅ Team Status Reset')
+        .setColor(0x00ff00)
+        .addFields(
+          { name: '🏈 Team', value: teamName, inline: true },
+          { name: '🔄 Status', value: 'Available', inline: true },
+          { name: '🗑️ Cleared', value: cleared.length > 0 ? cleared.join('\n') : 'Nothing to clear', inline: false },
+          { name: '👑 Admin', value: `<@${interaction.user.id}>`, inline: true }
+        )
+        .setTimestamp();
+      
+      await interaction.editReply({ embeds: [embed] });
+      
+      // Refresh team list
+      const teamListService = require('../services/teamListService');
+      await teamListService.postTeamList(interaction.guild);
+      
+      console.log(`🔄 Admin reset team status for ${teamName}`);
+      
+    } catch (error) {
+      console.error('Error resetting team status:', error);
+      await interaction.editReply({
+        content: '❌ Failed to reset team status',
         ephemeral: true
       });
     }
