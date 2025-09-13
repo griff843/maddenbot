@@ -13,7 +13,40 @@ class TeamClaimManager {
   }
 
   /**
-   * Start team claim process (doesn't assign team yet)
+   * Start team reservation process (Tier 2-4 teams)
+   * Creates 2-hour challenge window before payment
+   */
+  async startTeamReservation(userId, teamName, price, tier, guild) {
+    const claimId = this.generateClaimId();
+    const claimData = {
+      id: claimId,
+      userId: userId,
+      teamName: teamName,
+      price: price,
+      tier: tier,
+      status: 'reserved',
+      claimedAt: Date.now(),
+      challengeDeadline: Date.now() + (2 * 60 * 60 * 1000), // 2 hours challenge window
+      guildId: guild.id
+    };
+
+    // Save pending claim
+    this.pendingClaims[claimId] = claimData;
+    saveData('pending-claims', this.pendingClaims);
+
+    // Set 2-hour challenge window timer
+    const timer = setTimeout(async () => {
+      await this.handleChallengeWindowExpiry(claimId, guild);
+    }, 2 * 60 * 60 * 1000);
+
+    this.claimTimers.set(claimId, timer);
+
+    console.log(`🔒 Team reserved: ${teamName} by ${userId} (2h challenge window)`);
+    return { success: true, claimId, challengeDeadline: claimData.challengeDeadline };
+  }
+
+  /**
+   * Legacy method for backward compatibility (direct payment flow)
    */
   async startTeamClaim(userId, teamName, price, tier, guild) {
     const claimId = this.generateClaimId();
@@ -45,6 +78,92 @@ class TeamClaimManager {
   }
 
   /**
+   * Handle challenge window expiry - move to payment phase
+   */
+  async handleChallengeWindowExpiry(claimId, guild) {
+    const claim = this.pendingClaims[claimId];
+    if (!claim || claim.status !== 'reserved') return;
+
+    // Move to payment phase with 24-hour deadline
+    claim.status = 'pending_payment';
+    claim.paymentDeadline = Date.now() + (24 * 60 * 60 * 1000); // 24 hours
+    claim.challengeWindowExpiredAt = Date.now();
+    
+    this.pendingClaims[claimId] = claim;
+    saveData('pending-claims', this.pendingClaims);
+
+    // Clear challenge timer
+    this.claimTimers.delete(claimId);
+
+    // Set 24-hour payment timer
+    const paymentTimer = setTimeout(async () => {
+      await this.handleClaimTimeout(claimId, guild);
+    }, 24 * 60 * 60 * 1000);
+
+    this.claimTimers.set(claimId, paymentTimer);
+
+    // Create payment UI and send to user via DM
+    try {
+      const user = await guild.client.users.fetch(claim.userId);
+      const { EmbedBuilder } = require('discord.js');
+      const { teamUtils } = require('../data/teams');
+      const ShopEmbeds = require('../utils/shop-embeds');
+      const config = require('../config');
+
+      // Create payment embed
+      const embed = new EmbedBuilder()
+        .setTitle(`🎉 ${claim.teamName} - Payment Required`)
+        .setDescription(`**Congratulations!** No one challenged your claim for **${claim.teamName}**.\n\nYou now have **24 hours** to complete payment to secure your team.`)
+        .setColor(teamUtils.getTeamColor(claim.teamName))
+        .setThumbnail(teamUtils.getTeamLogo(claim.teamName))
+        .addFields(
+          { name: '🏈 Team', value: claim.teamName, inline: true },
+          { name: '💰 Price', value: `$${claim.price}`, inline: true },
+          { name: '⏰ Payment Deadline', value: `<t:${Math.floor(claim.paymentDeadline / 1000)}:F>`, inline: false }
+        )
+        .addFields({
+          name: '💳 Payment Options',
+          value: [
+            '🟢 **PayPal (Recommended)** - Instant processing, automated approval',
+            '🟡 **Zelle** - Manual verification, 1-24 hour processing',
+            '🟡 **Chime Pay Anyone** - Manual verification, 1-24 hour processing', 
+            '🟡 **Cash App P2P** - Manual verification, 1-24 hour processing'
+          ].join('\n'),
+          inline: false
+        });
+
+      if (config.isTestMode()) {
+        embed.setFooter({ text: '(TEST MODE) - Team Claim Payment' });
+      } else {
+        embed.setFooter({ text: 'Select your preferred payment method below' });
+      }
+
+      // Create order context for button IDs (team claims use special format with claim ID)
+      const orderContext = `TEAM_CLAIM_${claim.teamName}_${claim.price}_${claimId}_${claim.userId}`;
+      const buttons = ShopEmbeds.createPaymentMethodButtons(orderContext);
+      
+      await user.send({
+        embeds: [embed],
+        components: buttons
+      });
+
+      console.log(`💰 Team claim moving to payment: ${claim.teamName} by ${claim.userId} - Payment UI sent`);
+    } catch (error) {
+      console.error('Failed to send payment UI to user:', error);
+      
+      // Fallback to simple notification
+      try {
+        const user = await guild.client.users.fetch(claim.userId);
+        await user.send({
+          content: `🎉 **Team Claim Successful!**\n\nNo one challenged your claim for **${claim.teamName}**!\n\nYou now have **24 hours** to complete payment. Use \`/team claim ${claim.teamName}\` to pay.`
+        });
+      } catch (fallbackError) {
+        console.error('Failed to send fallback notification:', fallbackError);
+      }
+    }
+  }
+
+  /**
    * Handle claim timeout (team back on market)
    */
   async handleClaimTimeout(claimId, guild) {
@@ -72,6 +191,34 @@ class TeamClaimManager {
     }
 
     console.log(`⏰ Team claim expired: ${claim.teamName} by ${claim.userId}`);
+  }
+
+  /**
+   * Start bid war from reserved team (when challenged)
+   */
+  async startBidWarFromReservation(claimId, challengerId, guild) {
+    const claim = this.pendingClaims[claimId];
+    if (!claim || claim.status !== 'reserved') {
+      return { success: false, error: 'Invalid or expired reservation' };
+    }
+
+    // Cancel the reservation
+    claim.status = 'challenged';
+    claim.challengedAt = Date.now();
+    claim.challengerId = challengerId;
+    
+    this.pendingClaims[claimId] = claim;
+    saveData('pending-claims', this.pendingClaims);
+
+    // Clear challenge timer
+    const timer = this.claimTimers.get(claimId);
+    if (timer) {
+      clearTimeout(timer);
+      this.claimTimers.delete(claimId);
+    }
+
+    console.log(`⚔️ Bid war started from reservation: ${claim.teamName}`);
+    return { success: true, originalClaimerId: claim.userId, teamName: claim.teamName, price: claim.price, tier: claim.tier };
   }
 
   /**
@@ -140,11 +287,20 @@ class TeamClaimManager {
   }
 
   /**
-   * Check if team is currently being claimed
+   * Check if team is currently being claimed or reserved
    */
   isTeamBeingClaimed(teamName) {
     return Object.values(this.pendingClaims).some(claim => 
-      claim.teamName === teamName && claim.status === 'pending_payment'
+      claim.teamName === teamName && (claim.status === 'pending_payment' || claim.status === 'reserved')
+    );
+  }
+
+  /**
+   * Check if team is in reservation period (challengeable)
+   */
+  isTeamReserved(teamName) {
+    return Object.values(this.pendingClaims).some(claim => 
+      claim.teamName === teamName && claim.status === 'reserved'
     );
   }
 
@@ -153,16 +309,34 @@ class TeamClaimManager {
    */
   getPendingClaimByTeam(teamName) {
     return Object.values(this.pendingClaims).find(claim => 
-      claim.teamName === teamName && claim.status === 'pending_payment'
+      claim.teamName === teamName && (claim.status === 'pending_payment' || claim.status === 'reserved')
     );
   }
 
   /**
-   * Get user's pending claim
+   * Get reserved claim by team name
+   */
+  getReservedClaimByTeam(teamName) {
+    return Object.values(this.pendingClaims).find(claim => 
+      claim.teamName === teamName && claim.status === 'reserved'
+    );
+  }
+
+  /**
+   * Get user's pending claim (any active status)
    */
   getUserPendingClaim(userId) {
     return Object.values(this.pendingClaims).find(claim => 
-      claim.userId === userId && claim.status === 'pending_payment'
+      claim.userId === userId && (claim.status === 'pending_payment' || claim.status === 'reserved')
+    );
+  }
+
+  /**
+   * Get user's active claim (for one-at-a-time validation)
+   */
+  getUserActiveClaim(userId) {
+    return Object.values(this.pendingClaims).find(claim => 
+      claim.userId === userId && ['pending_payment', 'reserved'].includes(claim.status)
     );
   }
 

@@ -2,6 +2,7 @@ const { EmbedBuilder } = require('discord.js');
 const { loadData } = require('./storage');
 const { teams, tierPrices, teamUtils, getTierDisplay, getTierColor } = require('../data/teams');
 const config = require('../config');
+const teamClaimManager = require('./team-claim-manager');
 
 class TeamListService {
     /**
@@ -35,10 +36,12 @@ class TeamListService {
             
             let availableTeams = [];
             let claimedTeams = [];
+            let reservedTeams = [];
             
-            // Sort teams and check ownership
+            // Sort teams and check ownership/reservation status
             tierTeams.forEach(teamName => {
                 const owner = this.findTeamOwner(teamName, userData);
+                const reservedClaim = teamClaimManager.getReservedClaimByTeam(teamName);
                 const teamLogo = teamUtils.getTeamLogo(teamName);
                 const teamAbbr = teamUtils.getTeamAbbreviation(teamName);
                 const teamPrice = teamUtils.getTeamPrice(teamName);
@@ -47,11 +50,15 @@ class TeamListService {
                     abbr: teamAbbr,
                     price: teamPrice,
                     logo: teamLogo,
-                    owner: owner
+                    owner: owner,
+                    reservedBy: reservedClaim?.userId,
+                    challengeDeadline: reservedClaim?.challengeDeadline
                 };
                 
                 if (owner) {
                     claimedTeams.push(teamDisplay);
+                } else if (reservedClaim) {
+                    reservedTeams.push(teamDisplay);
                 } else {
                     availableTeams.push(teamDisplay);
                 }
@@ -67,6 +74,21 @@ class TeamListService {
                 embed.addFields({
                     name: `🟢 Available (${availableTeams.length})`,
                     value: availableText || 'None',
+                    inline: false
+                });
+            }
+            
+            // Add reserved teams field with challenge window info
+            if (reservedTeams.length > 0) {
+                const reservedText = reservedTeams.map(team => {
+                    const logoIcon = teamUtils.getTeamEmoji(team.name) || '🏈';
+                    const challengeExpires = Math.floor(team.challengeDeadline / 1000);
+                    return `${logoIcon} **${team.name}** (${team.abbr}) - <@${team.reservedBy}> (<t:${challengeExpires}:R>)`;
+                }).join('\n');
+                
+                embed.addFields({
+                    name: `🟡 Reserved - Challenge Window (${reservedTeams.length})`,
+                    value: reservedText,
                     inline: false
                 });
             }

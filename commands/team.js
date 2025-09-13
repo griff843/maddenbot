@@ -107,9 +107,9 @@ module.exports = {
       return;
     }
 
-    // Check if user already owns a team OR has a pending claim
+    // Check if user already owns a team OR has an active claim/reservation (one-at-a-time validation)
     const currentUserTeam = teamService.getUserTeam(userId);
-    const pendingClaim = teamClaimManager.getUserPendingClaim(userId);
+    const activeClaim = teamClaimManager.getUserActiveClaim(userId);
     
     if (currentUserTeam) {
       await interaction.editReply({
@@ -119,11 +119,20 @@ module.exports = {
       return;
     }
     
-    if (pendingClaim) {
-      const timeRemaining = teamClaimManager.getClaimTimeRemaining(pendingClaim.id);
-      const hoursLeft = Math.ceil(timeRemaining / (1000 * 60 * 60));
+    if (activeClaim) {
+      let statusMessage = '';
+      if (activeClaim.status === 'reserved') {
+        const challengeTimeRemaining = Math.max(0, activeClaim.challengeDeadline - Date.now());
+        const hoursLeft = Math.ceil(challengeTimeRemaining / (1000 * 60 * 60));
+        statusMessage = `You have a reserved claim for **${activeClaim.teamName}**. Challenge window ends in ${hoursLeft} hours.`;
+      } else if (activeClaim.status === 'pending_payment') {
+        const paymentTimeRemaining = teamClaimManager.getClaimTimeRemaining(activeClaim.id);
+        const hoursLeft = Math.ceil(paymentTimeRemaining / (1000 * 60 * 60));
+        statusMessage = `You have a pending payment for **${activeClaim.teamName}**. You have ${hoursLeft} hours remaining to submit payment.`;
+      }
+      
       await interaction.editReply({
-        content: `❌ You already have a pending claim for **${pendingClaim.teamName}**. You have ${hoursLeft} hours remaining to submit payment. Complete that claim first before claiming another team.`,
+        content: `❌ ${statusMessage} Complete or cancel that claim first before claiming another team.`,
         flags: 64
       });
       return;
@@ -144,7 +153,11 @@ module.exports = {
       } else if (teamBeingClaimed) {
         pendingClaim = teamClaimManager.getPendingClaimByTeam(teamName);
         currentOwner = pendingClaim.userId; // Treat pending claim owner as current owner for bid war
-        errorMessage = `${teamName} is currently being claimed by <@${pendingClaim.userId}> (payment pending)`;
+        if (pendingClaim.status === 'reserved') {
+          errorMessage = `${teamName} is currently reserved by <@${pendingClaim.userId}> (challenge window active)`;
+        } else {
+          errorMessage = `${teamName} is currently being claimed by <@${pendingClaim.userId}> (payment pending)`;
+        }
       }
       
       // Check if it's a tier 1 team (bid only)
@@ -175,19 +188,34 @@ module.exports = {
       // For other tiers, start automatic bid war
       const result = await biddingService.startBidWar(teamName, userId, guild, 'BID_WARS');
       if (result.success) {
-        // Cancel pending claim if bid war starts successfully
+        // Handle reservation challenge or cancel pending claim
         if (pendingClaim) {
-          teamClaimManager.cancelClaim(pendingClaim.id);
-          console.log(`🔄 Cancelled pending claim ${pendingClaim.id} due to bid war`);
+          if (pendingClaim.status === 'reserved') {
+            // Convert reservation to bid war
+            await teamClaimManager.startBidWarFromReservation(pendingClaim.id, userId, guild);
+            console.log(`⚔️ Converted reservation ${pendingClaim.id} to bid war`);
+          } else {
+            // Cancel pending payment claim
+            teamClaimManager.cancelClaim(pendingClaim.id);
+            console.log(`🔄 Cancelled pending claim ${pendingClaim.id} due to bid war`);
+          }
         }
         
         const thread = guild.channels.cache.get(result.threadId);
         if (thread) {
-          const ownerText = isTeamOwned ? `owned by <@${currentOwner}>` : `being claimed by <@${currentOwner}>`;
-          await thread.send(`🔥 **Bid War Started!**\n\n<@${userId}> is challenging for ${teamName} (currently ${ownerText})!\n\nStarting bid: $${result.bidData.startPrice}\nCurrent bidder: <@${userId}>\nMinimum increment: $${result.bidData.minIncrement}\n\nUse \`/bid\` commands to participate!`);
+          let ownerText;
+          if (isTeamOwned) {
+            ownerText = `owned by <@${currentOwner}>`;
+          } else if (pendingClaim?.status === 'reserved') {
+            ownerText = `reserved by <@${currentOwner}>`;
+          } else {
+            ownerText = `being claimed by <@${currentOwner}>`;
+          }
+          
+          await thread.send(`🔥 **Bid War Started!**\n\n<@${userId}> is challenging for ${teamName} (currently ${ownerText})!\n\nStarting bid: $${result.bidData.startPrice}\nCurrent bidder: <@${userId}>\nMinimum increment: $${result.bidData.minIncrement}\n\nUse \`!75\`, \`!80\`, etc. to bid or \`/bid\` commands!`);
         }
         
-        const statusText = isTeamOwned ? `owned by <@${currentOwner}>` : `being claimed by <@${currentOwner}>`;
+        const statusText = isTeamOwned ? `owned by <@${currentOwner}>` : (pendingClaim?.status === 'reserved' ? `reserved by <@${currentOwner}>` : `being claimed by <@${currentOwner}>`);
         await interaction.editReply({
           content: `🔥 ${teamName} is ${statusText}! Bid war started in <#${result.threadId}>`,
           flags: 64
@@ -224,22 +252,32 @@ module.exports = {
     const tierInfo = teamService.getTierConfig(tier);
     const price = tierInfo.startPrice;
     
-    // Start team claim process with 24-hour deadline
-    const claimResult = await teamClaimManager.startTeamClaim(userId, teamName, price, tier, guild);
+    // Start team reservation with 2-hour challenge window (Tier 2-4)
+    const reservationResult = await teamClaimManager.startTeamReservation(userId, teamName, price, tier, guild);
     
-    if (claimResult.success) {
-      // Show payment method selection with deadline info
-      await this.showTeamClaimPaymentSelection(interaction, {
-        teamName: teamName,
-        tier: tier,
-        price: price,
-        userId: userId,
-        claimId: claimResult.claimId,
-        paymentDeadline: claimResult.paymentDeadline
+    if (reservationResult.success) {
+      // Show reservation confirmation with challenge window info
+      const challengeExpires = Math.floor(reservationResult.challengeDeadline / 1000);
+      
+      const embed = new EmbedBuilder()
+        .setTitle(`🔒 Team Reserved: ${teamName}`)
+        .setDescription(`**${teamName}** has been reserved for you!`)
+        .addFields(
+          { name: '💰 Price', value: `$${price}`, inline: true },
+          { name: '🏆 Tier', value: getTierDisplay(tier), inline: true },
+          { name: '⏰ Challenge Window', value: `<t:${challengeExpires}:R>`, inline: true },
+          { name: '📋 What happens next?', value: `• **2 hours** for others to challenge your claim\n• If unchallenged, you'll have **24 hours** to pay\n• If challenged, a bid war will start`, inline: false }
+        )
+        .setColor(getTierColor(tier))
+        .setFooter({ text: 'You can only have one active claim at a time' });
+      
+      await interaction.editReply({
+        embeds: [embed],
+        flags: 64
       });
     } else {
       await interaction.editReply({
-        content: `❌ Failed to start team claim: ${claimResult.error}`,
+        content: `❌ Failed to reserve team: ${reservationResult.error}`,
         flags: 64
       });
     }
