@@ -192,11 +192,25 @@ class WalletService {
    * Update prize pool display
    */
   async updatePrizePoolDisplay(guild) {
+    console.log('🎯 [WALLET] Starting pot totals display update...');
+
     const potTotalsChannelId = config.getChannel('POT_TOTALS_CHANNEL_ID');
-    if (!potTotalsChannelId) return;
+    console.log(`🎯 [WALLET] POT_TOTALS_CHANNEL_ID: ${potTotalsChannelId}`);
+
+    if (!potTotalsChannelId) {
+      console.error('❌ [WALLET] No POT_TOTALS_CHANNEL_ID configured');
+      return;
+    }
 
     const channel = guild.channels.cache.get(potTotalsChannelId);
-    if (!channel) return;
+    console.log(`🎯 [WALLET] Channel resolution: ${channel ? 'Found' : 'NOT FOUND'}`);
+
+    if (!channel) {
+      console.error(`❌ [WALLET] Could not find pot totals channel with ID: ${potTotalsChannelId}`);
+      return;
+    }
+
+    console.log(`🎯 [WALLET] Channel name: ${channel.name}, type: ${channel.type}`);
 
     const recentContributions = this.getRecentContributions(5);
     const topContributors = this.getContributionsByUser().slice(0, 5);
@@ -233,22 +247,36 @@ class WalletService {
       embed.footer = { text: '(TEST MODE)' };
     }
 
+    console.log(`🎯 [WALLET] Prize pool data: Total: $${this.prizePool.total}, Contributions: ${recentContributions.length}, Top Contributors: ${topContributors.length}`);
+
     try {
+      console.log('🎯 [WALLET] Fetching recent messages from pot totals channel...');
       // Find existing prize pool message or send new one
       const messages = await channel.messages.fetch({ limit: 10 });
-      const existingMessage = messages.find(m => 
-        m.author.id === guild.client.user.id && 
-        m.embeds.length > 0 && 
+      console.log(`🎯 [WALLET] Fetched ${messages.size} messages from channel`);
+
+      const existingMessage = messages.find(m =>
+        m.author.id === guild.client.user.id &&
+        m.embeds.length > 0 &&
         m.embeds[0].title === '💰 Prize Pool'
       );
 
+      console.log(`🎯 [WALLET] Existing prize pool message: ${existingMessage ? 'Found' : 'Not found'}`);
+
       if (existingMessage) {
+        console.log('🎯 [WALLET] Updating existing prize pool message...');
         await existingMessage.edit({ embeds: [embed] });
+        console.log('✅ [WALLET] Successfully updated existing prize pool message');
       } else {
-        await channel.send({ embeds: [embed] });
+        console.log('🎯 [WALLET] Sending new prize pool message...');
+        const sentMessage = await channel.send({ embeds: [embed] });
+        console.log('✅ [WALLET] Successfully sent new prize pool message');
+        console.log(`🎯 [WALLET] Message ID: ${sentMessage.id}`);
       }
     } catch (error) {
-      console.error('Error updating prize pool display:', error);
+      console.error('❌ [WALLET] Error updating prize pool display:', error);
+      console.error('❌ [WALLET] Error details:', error.message);
+      console.error('❌ [WALLET] Error stack:', error.stack);
     }
   }
 

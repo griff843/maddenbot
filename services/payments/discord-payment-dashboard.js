@@ -50,19 +50,25 @@ class DiscordPaymentDashboard {
    */
   async handleOrderCreated(order) {
     try {
+      // Skip dashboard notifications for pay command orders to avoid duplicate embeds
+      if (order.metadata?.source === 'pay-command') {
+        console.log(`[DASHBOARD] Skipping notification for pay command order: ${order.id}`);
+        return;
+      }
+
       // Post to staff channel with full details
       const staffMessageId = await this.postToStaffChannel(order);
-      
+
       // Post to public channel if configured
       let publicMessageId = null;
       if (PAYMENT_CHANNELS.PUBLIC) {
         publicMessageId = await this.postToPublicChannel(order);
       }
-      
+
       // Track message IDs for updates
-      this.orderMessages.set(order.id, { 
-        staffMessageId, 
-        publicMessageId 
+      this.orderMessages.set(order.id, {
+        staffMessageId,
+        publicMessageId
       });
       
       // Update daily summary
@@ -535,7 +541,10 @@ class DiscordPaymentDashboard {
     const orderId = parts[parts.length - 1];
 
     try {
-      await interaction.deferReply({ ephemeral: true });
+      // UnifiedButtonRouter already deferred the interaction, so don't defer again
+      if (!interaction.replied && !interaction.deferred) {
+        await interaction.deferReply({ ephemeral: true });
+      }
 
       const order = await this.paymentService.getOrder(orderId);
       if (!order) {
@@ -545,6 +554,7 @@ class DiscordPaymentDashboard {
 
       switch (action) {
         case 'verify':
+        case 'approve':
           await this.handleVerifyPayment(interaction, order);
           break;
         case 'reject':
@@ -579,13 +589,21 @@ class DiscordPaymentDashboard {
    * Handle verify payment button
    */
   async handleVerifyPayment(interaction, order) {
-    const updatedOrder = await this.paymentService.verifyPayment(
-      order.id, 
+    // Use UnifiedPaymentIntegration for proper bid fulfillment
+    const { UnifiedPaymentIntegration } = require('../unified-payment-integration');
+    const integration = new UnifiedPaymentIntegration(this.client);
+
+    const result = await integration.verifyOrder(
+      order.id,
       interaction.user.id,
       { verificationMethod: 'manual_staff_approval' }
     );
 
-    await interaction.editReply(`✅ Order ${order.id} has been verified and fulfilled!`);
+    if (result.success) {
+      await interaction.editReply(`✅ Order ${order.id} has been verified and fulfilled! ${result.message || ''}`);
+    } else {
+      await interaction.editReply(`❌ Failed to verify order: ${result.error}`);
+    }
   }
 
   /**

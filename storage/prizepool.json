@@ -1,7 +1,36 @@
 {
-  "total": 0,
-  "lastUpdated": 1757617522699,
-  "contributions": [],
+  "total": 150,
+  "lastUpdated": 1757862000000,
+  "contributions": [
+    {
+      "userId": "471717996856082442",
+      "amount": 50,
+      "reason": "Chiefs Bid Win",
+      "teamKey": "Chiefs",
+      "timestamp": 1757860000000
+    },
+    {
+      "userId": "1315810903769219072",
+      "amount": 40,
+      "reason": "Colts Bid Win",
+      "teamKey": "Colts",
+      "timestamp": 1757861931820
+    },
+    {
+      "userId": "1229126755890233452",
+      "amount": 30,
+      "reason": "Raiders Team Claim",
+      "teamKey": "Raiders",
+      "timestamp": 1757860854518
+    },
+    {
+      "userId": "1214972082299863131",
+      "amount": 30,
+      "reason": "Browns Team Claim",
+      "teamKey": "Browns",
+      "timestamp": 1757861000000
+    }
+  ],
   "resetAt": 1757617522699,
   "resetReason": "Post-testing reset"
 }

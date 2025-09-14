@@ -5,6 +5,47 @@ const config = require('../config');
 const teamClaimManager = require('./team-claim-manager');
 
 class TeamListService {
+    constructor() {
+        this.refreshTimeout = null; // For debouncing all refresh calls
+        this.pendingRefresh = false;
+        this.lastRefreshTime = 0;
+        this.refreshInterval = null; // Auto-refresh interval
+    }
+
+    /**
+     * Debounced team list refresh - ALL calls should go through this
+     */
+    async scheduleRefresh(guild) {
+        // Rate limit: Don't refresh more than once every 30 seconds
+        const now = Date.now();
+        if (now - this.lastRefreshTime < 30000 && this.pendingRefresh) {
+            console.log('🛑 [TEAM LIST] Refresh rate-limited, skipping');
+            return;
+        }
+
+        // Clear existing timeout
+        if (this.refreshTimeout) {
+            clearTimeout(this.refreshTimeout);
+        }
+
+        this.pendingRefresh = true;
+
+        // Debounce by 5 seconds to batch multiple requests
+        this.refreshTimeout = setTimeout(async () => {
+            if (this.pendingRefresh) {
+                try {
+                    console.log('🔄 [TEAM LIST] Executing debounced refresh');
+                    await this.postTeamList(guild);
+                    this.lastRefreshTime = Date.now();
+                    this.pendingRefresh = false;
+                } catch (error) {
+                    console.error('❌ [TEAM LIST] Refresh error:', error);
+                    this.pendingRefresh = false;
+                }
+            }
+        }, 5000); // 5 second debounce
+    }
+
     /**
      * Generate team list embeds for display
      */
@@ -67,8 +108,7 @@ class TeamListService {
             // Add available teams field with improved formatting
             if (availableTeams.length > 0) {
                 const availableText = availableTeams.map(team => {
-                    const logoIcon = teamUtils.getTeamEmoji(team.name) || '🏈';
-                    return `${logoIcon} **${team.name}** (${team.abbr}) - $${team.price}`;
+                    return `**${team.name}** (${team.abbr}) - $${team.price}`;
                 }).join('\n');
                 
                 embed.addFields({
@@ -81,9 +121,8 @@ class TeamListService {
             // Add reserved teams field with challenge window info
             if (reservedTeams.length > 0) {
                 const reservedText = reservedTeams.map(team => {
-                    const logoIcon = teamUtils.getTeamEmoji(team.name) || '🏈';
                     const challengeExpires = Math.floor(team.challengeDeadline / 1000);
-                    return `${logoIcon} **${team.name}** (${team.abbr}) - <@${team.reservedBy}> (<t:${challengeExpires}:R>)`;
+                    return `**${team.name}** (${team.abbr}) - <@${team.reservedBy}> (<t:${challengeExpires}:R>)`;
                 }).join('\n');
                 
                 embed.addFields({
@@ -96,8 +135,7 @@ class TeamListService {
             // Add claimed teams field with improved formatting
             if (claimedTeams.length > 0) {
                 const claimedText = claimedTeams.map(team => {
-                    const logoIcon = teamUtils.getTeamEmoji(team.name) || '🏈';
-                    return `${logoIcon} **${team.name}** (${team.abbr}) - <@${team.owner}>`;
+                    return `**${team.name}** (${team.abbr}) - <@${team.owner}>`;
                 }).join('\n');
                 
                 embed.addFields({
@@ -227,7 +265,7 @@ class TeamListService {
             .addFields(
                 {
                     name: 'Overall Status',
-                    value: `**Teams Claimed:** ${claimedTeams}/${totalTeams}\n**Teams Available:** ${totalTeams - claimedTeams}\n**Total Value:** $${totalValue}`,
+                    value: `**Teams Claimed:** ${claimedTeams}/${totalTeams}\n**Teams Available:** ${totalTeams - claimedTeams}`,
                     inline: true
                 }
             );
@@ -236,7 +274,7 @@ class TeamListService {
         let tierBreakdown = '';
         for (const [tier, stats] of Object.entries(tierStats)) {
             const tierInfo = getTierDisplay(tier);
-            tierBreakdown += `${tierInfo.emoji} **${tier}:** ${stats.claimed}/${stats.claimed + stats.available} claimed ($${stats.totalValue})\n`;
+            tierBreakdown += `${tierInfo.emoji} **${tier}:** ${stats.claimed}/${stats.claimed + stats.available} claimed\n`;
         }
         
         summaryEmbed.addFields({
@@ -338,7 +376,7 @@ class TeamListService {
                         `**Price:** $${team.price}`,
                         `**Conference:** ${teamUtils.getTeamConference(team.name)}`,
                         `**Division:** ${teamUtils.getTeamDivision(team.name)}`,
-                        `**Status:** Ready to claim`
+                        `**Status:** 🟢 Ready to claim`
                     ].join('\n');
                     
                     availableEmbed.addFields({
@@ -378,7 +416,7 @@ class TeamListService {
                         `**Owner:** <@${team.owner}>`,
                         `**Conference:** ${teamUtils.getTeamConference(team.name)}`,
                         `**Division:** ${teamUtils.getTeamDivision(team.name)}`,
-                        `**Status:** Challenge via bid war`
+                        `**Status:** 🔴 Challenge via bid war`
                     ].join('\n');
                     
                     claimedEmbed.addFields({
@@ -572,49 +610,57 @@ class TeamListService {
             console.log('⚠️ TEAM_LIST_CHANNEL_ID not configured');
             return false;
         }
-        
+
         const channel = guild.channels.cache.get(channelId);
         if (!channel) {
             console.log(`⚠️ Team list channel not found: ${channelId}`);
             return false;
         }
-        
+
         try {
-            // Clear existing messages in the channel
-            const messages = await channel.messages.fetch({ limit: 50 });
-            if (messages.size > 0) {
-                // Delete old messages (bulk delete for efficiency)
-                const messagesToDelete = messages.filter(msg => 
-                    msg.author.id === guild.client.user.id && 
-                    (Date.now() - msg.createdTimestamp) < 1209600000 // 14 days old limit for bulk delete
+            // Try to find and EDIT existing message instead of deleting/reposting
+            const messages = await channel.messages.fetch({ limit: 10 });
+            const existingMessage = messages.find(msg =>
+                msg.author.id === guild.client.user.id &&
+                msg.embeds.length > 0
+            );
+
+            // Only delete messages if we're doing initial setup or message is corrupted
+            if (!existingMessage) {
+                const messagesToDelete = messages.filter(msg =>
+                    msg.author.id === guild.client.user.id
                 );
-                
-                if (messagesToDelete.size > 1) {
-                    await channel.bulkDelete(messagesToDelete);
-                } else if (messagesToDelete.size === 1) {
-                    await messagesToDelete.first().delete();
-                }
-                
-                // Delete any remaining old messages individually
-                const remainingMessages = await channel.messages.fetch({ limit: 10 });
-                for (const msg of remainingMessages.values()) {
-                    if (msg.author.id === guild.client.user.id) {
-                        await msg.delete();
-                    }
+
+                for (const msg of messagesToDelete.values()) {
+                    await msg.delete().catch(() => {});
                 }
             }
             
-            // Generate and post new team list
+            // Generate new team list embeds
             const embeds = this.generateTeamListEmbeds();
-            
-            // Post embeds (Discord has a limit of 10 embeds per message)
-            const maxEmbedsPerMessage = 10;
-            for (let i = 0; i < embeds.length; i += maxEmbedsPerMessage) {
-                const embedBatch = embeds.slice(i, i + maxEmbedsPerMessage);
-                await channel.send({ embeds: embedBatch });
+
+            // If we have an existing message, EDIT it instead of posting new
+            if (existingMessage) {
+                try {
+                    // Edit the existing message with new embeds
+                    await existingMessage.edit({ embeds: embeds.slice(0, 10) });
+                    console.log(`✅ Team list EDITED (no notification) in ${channel.name}`);
+                } catch (editError) {
+                    // If edit fails, delete and repost
+                    await existingMessage.delete().catch(() => {});
+                    const embedBatch = embeds.slice(0, 10);
+                    await channel.send({ embeds: embedBatch });
+                    console.log(`✅ Team list reposted (edit failed) in ${channel.name}`);
+                }
+            } else {
+                // First time posting - send new message
+                const maxEmbedsPerMessage = 10;
+                for (let i = 0; i < embeds.length; i += maxEmbedsPerMessage) {
+                    const embedBatch = embeds.slice(i, i + maxEmbedsPerMessage);
+                    await channel.send({ embeds: embedBatch });
+                }
+                console.log(`✅ Team list initially posted in ${channel.name}`);
             }
-            
-            console.log(`✅ Team list updated in ${channel.name}`);
             return true;
             
         } catch (error) {
@@ -641,14 +687,36 @@ class TeamListService {
                 const abbr = teamUtils.getTeamAbbreviation(teamName);
                 const price = teamUtils.getTeamPrice(teamName);
                 
-                const status = owner ? '🔴 CLAIMED' : '🟢 AVAILABLE';
+                const status = owner ? 'CLAIMED' : 'AVAILABLE';
                 const ownerText = owner ? ` by <@${owner}>` : '';
                 
                 output += `${status} ${teamName} (${abbr}) - $${price}${ownerText}\n`;
             });
         }
-        
+
         return output;
+    }
+
+    /**
+     * Initialize continuous team list refresh for pending claims (greatly reduced frequency)
+     */
+    initializeContinuousRefresh(client) {
+        // DISABLED: Team list should only refresh on events, not on timers
+        console.log('🚫 Team list auto-refresh DISABLED - now event-driven only');
+
+        // Store client reference for event-driven refreshes
+        this.client = client;
+    }
+
+    /**
+     * Stop continuous refresh
+     */
+    stopContinuousRefresh() {
+        if (this.refreshInterval) {
+            clearInterval(this.refreshInterval);
+            this.refreshInterval = null;
+            console.log('⏹️ Team list continuous refresh stopped');
+        }
     }
 }
 

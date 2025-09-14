@@ -1,1 +1,30 @@
-{}
+{
+  "Chiefs": {
+    "ownerId": "471717996856082442",
+    "claimedAt": 1757860054593,
+    "price": 50,
+    "tier": "T1",
+    "wonFromBid": true
+  },
+  "Browns": {
+    "ownerId": "1214972082299863131",
+    "claimedAt": 1757860232875,
+    "price": 30,
+    "tier": "T3",
+    "paidAt": 1757860232875
+  },
+  "Colts": {
+    "ownerId": "1315810903769219072",
+    "claimedAt": 1757861931819,
+    "price": 40,
+    "tier": "T4",
+    "wonFromBid": true
+  },
+  "Raiders": {
+    "ownerId": "1229126755890233452",
+    "claimedAt": 1757860854518,
+    "price": 30,
+    "tier": "T3",
+    "paidAt": 1757860854518
+  }
+}

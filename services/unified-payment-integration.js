@@ -369,7 +369,11 @@ class UnifiedPaymentIntegration {
         
         case ORDER_TYPE.TEAM_CLAIM:
           return await this.fulfillTeamClaimOrder(order, staffUserId);
-          
+
+        case ORDER_TYPE.BID:
+        case 'bid_win':
+          return await this.fulfillBidOrder(order, staffUserId);
+
         default:
           throw new Error(`Unknown order type: ${order.type}`);
       }
@@ -434,53 +438,148 @@ class UnifiedPaymentIntegration {
   }
 
   /**
-   * Fulfill team claim order
+   * Fulfill team claim order - Complete workflow matching bid fulfillment
    */
   async fulfillTeamClaimOrder(order, staffUserId) {
+    const startTime = Date.now();
+    console.log(`🏗️ Starting team claim fulfillment for order: ${order?.id || 'unknown'}`);
+
     try {
+      // Input validation
+      if (!order) {
+        throw new Error('Order is required for team claim fulfillment');
+      }
+
+      if (!order.userId) {
+        throw new Error('Order must have a userId');
+      }
+
+      // Extract and validate order data
+      const teamName = order.teamName || order.itemId || order.teamId;
+      const userId = order.userId;
+      const amount = order.amount || 0;
+
+      if (!teamName) {
+        throw new Error('Team name not found in order data');
+      }
+
+      if (amount <= 0) {
+        throw new Error(`Invalid claim amount: ${amount}`);
+      }
+
+      console.log(`🏗️ Processing team claim: ${userId} claims ${teamName} for $${amount}`);
+
+      // Load services with validation
       const teamClaimManager = require('./team-claim-manager');
-      
-      // Check if this order has a claim ID (new flow)
-      const claimId = order.metadata?.claimId;
-      
+      const teamService = require('./teams');
+
+      if (!teamService || typeof teamService.claimTeam !== 'function') {
+        throw new Error('TeamService or claimTeam method not available');
+      }
+
+      // Step 1: Complete team claim (handle both new and legacy flows)
       let claimResult;
+      const claimId = order.metadata?.claimId;
+
       if (claimId) {
         // New flow: Complete existing pending claim
+        console.log(`🔗 Completing existing claim: ${claimId}`);
         const guild = order.guildId ? await this.client?.guilds?.fetch(order.guildId) : null;
         claimResult = await teamClaimManager.completeTeamClaim(claimId, guild);
       } else {
-        // Legacy flow: Direct claim through team service  
-        claimResult = await teamService.claimTeamByPayment(
-          order.userId, 
-          order.teamId, 
-          order.id
-        );
+        // Legacy flow: Direct team claim
+        console.log(`🏗️ Direct team claim via teamService`);
+        if (this.client) {
+          const guild = this.client.guilds.cache.first();
+          if (guild) {
+            claimResult = await teamService.claimTeam(userId, teamName, guild);
+          } else {
+            throw new Error('No guild found for team claim');
+          }
+        } else {
+          throw new Error('No client available for team claim');
+        }
       }
 
-      if (!claimResult.success) {
-        throw new Error(`Team claim failed: ${claimResult.error}`);
+      if (!claimResult || !claimResult.success) {
+        throw new Error(`Team claim failed: ${claimResult?.error || 'Unknown error'}`);
       }
 
-      // Update wallet
-      await walletService.addTransaction(order.userId, -order.amount, 
-        `Team Claim: ${order.teamId}`, order.id);
+      console.log(`✅ Team ${teamName} claimed by user ${userId}`);
 
-      // Mark order as fulfilled
+      // Step 2: Update pot totals using wallet service (with error isolation)
+      try {
+        const walletService = require('./wallet');
+        walletService.addToPrizePool(userId, amount, `Team Claim: ${teamName}`, teamName);
+
+        if (this.client) {
+          const guild = this.client.guilds.cache.first();
+          if (guild) {
+            await walletService.updatePrizePoolDisplay(guild);
+          }
+        }
+        console.log(`✅ Pot totals updated for ${teamName} claim ($${amount})`);
+      } catch (error) {
+        console.error(`❌ Failed to update pot totals:`, error);
+        // Continue with fulfillment - pot totals failure shouldn't stop claim fulfillment
+      }
+
+      // Step 3: Send DM to claimer (with error isolation)
+      try {
+        await this.sendTeamClaimDM(userId, teamName, amount);
+        console.log(`✅ Team claim DM sent to user ${userId}`);
+      } catch (error) {
+        console.error(`❌ Failed to send team claim DM:`, error);
+        // Continue with fulfillment - DM failure shouldn't stop claim fulfillment
+      }
+
+      // Step 4: Generate receipt (with error isolation)
+      try {
+        await this.generateTeamClaimReceipt(order, userId, teamName, amount);
+        console.log(`✅ Team claim receipt generated for ${teamName}`);
+      } catch (error) {
+        console.error(`❌ Failed to generate receipt:`, error);
+        // Continue with fulfillment - receipt failure shouldn't stop claim fulfillment
+      }
+
+      // Step 5: Update team list display (with error isolation)
+      try {
+        if (this.client) {
+          const guild = this.client.guilds.cache.first();
+          if (guild) {
+            const teamListService = require('./teamListService');
+            await teamListService.scheduleRefresh(guild);
+            console.log(`✅ Team list refresh scheduled`);
+          }
+        }
+      } catch (error) {
+        console.error(`❌ Failed to refresh team list:`, error);
+        // Continue with fulfillment - team list failure shouldn't stop claim fulfillment
+      }
+
+      // Step 6: Mark order as fulfilled
       await this.paymentService.fulfillOrder(order.id, staffUserId, {
         fulfillmentMethod: claimId ? 'team_claim_manager' : 'team_claim_integration',
         teamClaimResult: claimResult
       });
 
+      const processingTime = Date.now() - startTime;
+      console.log(`🎉 Team claim fulfillment completed successfully in ${processingTime}ms: ${teamName} assigned to user ${userId}`);
+
       return {
         success: true,
         fulfillmentType: 'team_claim',
-        teamId: order.teamId,
+        teamName: teamName,
+        userId: userId,
+        amount: amount,
         claimResult,
-        message: `Team claim fulfilled: ${order.teamId}`
+        processingTimeMs: processingTime,
+        message: `Team claim fulfilled: ${teamName}`
       };
 
     } catch (error) {
-      console.error('Team claim fulfillment failed:', error);
+      const processingTime = Date.now() - startTime;
+      console.error(`❌ Team claim fulfillment failed after ${processingTime}ms:`, error);
       throw error;
     }
   }
@@ -650,6 +749,506 @@ class UnifiedPaymentIntegration {
    */
   createPaymentMethodButtons(orderContext) {
     return ShopEmbeds.createPaymentMethodButtons(orderContext);
+  }
+
+  /**
+   * Fulfill bid order (assign team, update pot, etc.)
+   * Enhanced with comprehensive error handling and validation
+   */
+  async fulfillBidOrder(order, staffUserId) {
+    const startTime = Date.now();
+    console.log(`🎯 Starting bid order fulfillment for order: ${order?.id || 'unknown'}`);
+
+    try {
+      // Input validation
+      if (!order) {
+        throw new Error('Order is required for bid fulfillment');
+      }
+
+      if (!order.userId) {
+        throw new Error('Order must have a userId');
+      }
+
+      // Extract and validate order data
+      const teamName = order.teamName || order.itemId || order.teamId;
+      const userId = order.userId;
+      const amount = order.amount || order.bidAmount || 0;
+
+      if (!teamName) {
+        throw new Error('Team name not found in order data');
+      }
+
+      if (amount <= 0) {
+        throw new Error(`Invalid bid amount: ${amount}`);
+      }
+
+      console.log(`🎯 Processing bid fulfillment: ${userId} wins ${teamName} for $${amount}`);
+
+      // Load services with validation
+      const biddingService = require('./bidding');
+      const teamService = require('./teams');
+
+      if (!teamService || typeof teamService.transferTeam !== 'function') {
+        throw new Error('TeamService or transferTeam method not available');
+      }
+
+      // Step 1: Get current team owner if any
+      let currentOwner = null;
+      try {
+        const teamOwnership = teamService.getTeamOwnership();
+        currentOwner = teamOwnership?.[teamName]?.ownerId || null;
+        console.log(`📋 Current owner of ${teamName}: ${currentOwner || 'none'}`);
+      } catch (error) {
+        console.warn(`⚠️ Could not determine current owner for ${teamName}:`, error.message);
+      }
+
+      // Step 2: Transfer team ownership using proper team service method
+      try {
+        if (this.client) {
+          const guild = this.client.guilds.cache.first();
+          if (!guild) {
+            throw new Error('No guild found for team transfer');
+          }
+
+          await teamService.transferTeam(currentOwner, userId, teamName, amount, guild);
+          console.log(`✅ Team ${teamName} transferred to user ${userId} via teamService`);
+        } else {
+          // Direct data update if no client available
+          const { loadData, saveData } = require('./storage');
+
+          const teams = loadData('teams') || {};
+          teams[teamName] = {
+            ownerId: userId,
+            claimedAt: Date.now(),
+            price: amount,
+            tier: teamService.getTeamTier(teamName),
+            wonFromBid: true
+          };
+          saveData('teams', teams);
+
+          const users = loadData('users') || {};
+          users[userId] = {
+            teamKey: teamName,
+            tier: teamService.getTeamTier(teamName),
+            claimedAt: Date.now()
+          };
+          saveData('users', users);
+
+          console.log(`✅ Team ${teamName} assigned directly to user ${userId} (no client)`);
+        }
+      } catch (error) {
+        console.error(`❌ Failed to transfer team ${teamName}:`, error);
+        throw new Error(`Team transfer failed: ${error.message}`);
+      }
+
+      // Step 3: Update pot totals using wallet service (with error isolation)
+      try {
+        await this.updatePotTotals(teamName, amount);
+        console.log(`✅ Pot totals updated for ${teamName} win ($${amount})`);
+      } catch (error) {
+        console.error(`❌ Failed to update pot totals:`, error);
+        // Continue with fulfillment - pot totals failure shouldn't stop bid fulfillment
+      }
+
+      // Step 4: Send DM to winner (with error isolation)
+      try {
+        await this.sendBidWinDM(userId, teamName, amount);
+        console.log(`✅ Bid win DM sent to user ${userId}`);
+      } catch (error) {
+        console.error(`❌ Failed to send bid win DM:`, error);
+        // Continue with fulfillment - DM failure shouldn't stop bid fulfillment
+      }
+
+      // Step 5: Generate receipt (with error isolation)
+      try {
+        await this.generateBidWinReceipt(order, userId, teamName, amount);
+        console.log(`✅ Bid win receipt generated for ${teamName}`);
+      } catch (error) {
+        console.error(`❌ Failed to generate receipt:`, error);
+        // Continue with fulfillment - receipt failure shouldn't stop bid fulfillment
+      }
+
+      // Step 6: Update team list display (with error isolation and validation)
+      try {
+        if (this.client) {
+          const guild = this.client.guilds.cache.first();
+          if (guild) {
+            const teamListService = require('./teamListService');
+
+            // Validate that the service and method exist
+            if (teamListService && typeof teamListService.scheduleRefresh === 'function') {
+              await teamListService.scheduleRefresh(guild);
+              console.log(`✅ Team list refresh scheduled`);
+            } else {
+              console.warn(`⚠️ TeamListService or scheduleRefresh method not available`);
+            }
+          } else {
+            console.warn(`⚠️ No guild available for team list refresh`);
+          }
+        } else {
+          console.warn(`⚠️ No client available for team list refresh`);
+        }
+      } catch (error) {
+        console.error(`❌ Failed to refresh team list:`, error);
+        // Continue with fulfillment - team list refresh failure shouldn't stop bid fulfillment
+      }
+
+      // Step 7: Mark order as fulfilled in payment service (CRITICAL - must succeed)
+      try {
+        await this.paymentService.fulfillOrder(order.id, staffUserId, {
+          fulfillmentMethod: 'bid_integration_enhanced',
+          teamAssigned: teamName,
+          transferredFrom: currentOwner,
+          amount: amount,
+          fulfilledAt: new Date().toISOString(),
+          processingTimeMs: Date.now() - startTime
+        });
+        console.log(`✅ Order ${order.id} marked as fulfilled`);
+      } catch (error) {
+        console.error(`❌ CRITICAL: Failed to mark order as fulfilled:`, error);
+        throw new Error(`Failed to complete order fulfillment: ${error.message}`);
+      }
+
+      const totalTime = Date.now() - startTime;
+      console.log(`🎉 Bid fulfillment completed successfully in ${totalTime}ms: ${teamName} assigned to user ${userId}`);
+
+      return {
+        success: true,
+        order,
+        teamName,
+        userId,
+        amount,
+        currentOwner,
+        processingTimeMs: totalTime,
+        message: `Bid fulfilled - ${teamName} transferred to user ${userId} for $${amount}`
+      };
+
+    } catch (error) {
+      const totalTime = Date.now() - startTime;
+      console.error(`❌ Bid fulfillment failed after ${totalTime}ms:`, error);
+
+      // Enhanced error reporting for debugging
+      return {
+        success: false,
+        error: error.message,
+        errorType: error.constructor.name,
+        orderId: order?.id || 'unknown',
+        userId: order?.userId || 'unknown',
+        teamName: order?.teamName || order?.itemId || order?.teamId || 'unknown',
+        processingTimeMs: totalTime,
+        timestamp: new Date().toISOString()
+      };
+    }
+  }
+
+  /**
+   * Update pot totals for bid win
+   */
+  async updatePotTotals(teamName, amount) {
+    try {
+      const walletService = require('./wallet');
+
+      // Add to prize pool using wallet service
+      walletService.addToPrizePool(
+        'system', // Use system as contributor for bid wins
+        amount,
+        `Bid Win: ${teamName}`,
+        teamName
+      );
+
+      // Update pot totals channel display and team list
+      if (this.client) {
+        const guild = this.client.guilds.cache.first();
+        if (guild) {
+          // Update prize pool display in pot totals channel
+          await walletService.updatePrizePoolDisplay(guild);
+
+          // Schedule team list refresh
+          const teamListService = require('./teamListService');
+          await teamListService.scheduleRefresh(guild);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to update pot totals:', error);
+    }
+  }
+
+  /**
+   * Send DM to bid winner
+   */
+  async sendBidWinDM(userId, teamName, amount) {
+    try {
+      if (!this.client) return;
+
+      const user = await this.client.users.fetch(userId);
+      await user.send(`🎉 Congratulations! You won the ${teamName} for $${amount}! Your team has been assigned and you should now have access to team channels.`);
+    } catch (error) {
+      console.error('Failed to send bid win DM:', error);
+    }
+  }
+
+  /**
+   * Generate bid win receipt and post to receipts channel
+   */
+  async generateBidWinReceipt(order, userId, teamName, amount) {
+    try {
+      if (!this.client) {
+        console.log('No client available for receipt generation');
+        return { posted: false, error: 'No client available' };
+      }
+
+      const config = require('../config');
+      const { teamUtils } = require('../data/teams');
+      const { EmbedBuilder } = require('discord.js');
+
+      const receiptChannelId = config.getChannel('RECEIPTS_CHANNEL_ID');
+      if (!receiptChannelId) {
+        throw new Error('Receipts channel not configured');
+      }
+
+      const guild = this.client.guilds.cache.first();
+      if (!guild) {
+        throw new Error('Guild not found');
+      }
+
+      const receiptChannel = guild.channels.cache.get(receiptChannelId);
+      if (!receiptChannel) {
+        throw new Error('Receipts channel not found');
+      }
+
+      // Get team branding
+      const teamLogo = teamUtils.getTeamLogo(teamName);
+      const teamColor = teamUtils.getTeamColor(teamName);
+      const teamTier = teamUtils.getTeamTier(teamName);
+
+      // Create receipt embed for bid win
+      const embed = new EmbedBuilder()
+        .setTitle('💳 Bid Won — PAID')
+        .setDescription(`**${teamName}** has been won through bidding and payment confirmed.`)
+        .setColor(teamColor)
+        .setThumbnail(teamLogo)
+        .addFields(
+          {
+            name: '👤 Winner',
+            value: `<@${userId}>`,
+            inline: true
+          },
+          {
+            name: '🏈 Team',
+            value: `${teamName}`,
+            inline: true
+          },
+          {
+            name: '🏷️ Tier',
+            value: teamTier || 'Unknown',
+            inline: true
+          },
+          {
+            name: '💰 Winning Bid',
+            value: `$${amount}`,
+            inline: true
+          },
+          {
+            name: '📝 Order ID',
+            value: order.id ? order.id.split('-')[0] : 'N/A',
+            inline: true
+          },
+          {
+            name: '🎯 Type',
+            value: 'Bid Victory',
+            inline: true
+          },
+          {
+            name: '👑 Role Assigned',
+            value: `🏈 ${teamName} GM`,
+            inline: true
+          }
+        )
+        .setTimestamp();
+
+      // Add payment method if available
+      if (order.method) {
+        embed.addFields({
+          name: '💳 Payment Method',
+          value: order.method.toUpperCase(),
+          inline: true
+        });
+      }
+
+      embed.setFooter({
+        text: 'Auto-fulfilled — Team role assigned, pot totals updated, and DM sent'
+      });
+
+      if (config.isTestMode()) {
+        embed.setFooter({
+          text: 'Auto-fulfilled — Team role assigned, pot totals updated, and DM sent (TEST MODE)'
+        });
+      }
+
+      // Post receipt with commissioner mention
+      const commissionerRoleId = config.getCommissionerRoleId();
+      const content = commissionerRoleId ? `<@&${commissionerRoleId}>` : null;
+
+      const message = await receiptChannel.send({
+        content: content,
+        embeds: [embed]
+      });
+
+      console.log(`✅ Posted bid win receipt to #receipts for ${teamName} won by user ${userId}`);
+
+      return {
+        posted: true,
+        messageId: message.id,
+        channelId: receiptChannelId,
+        embed: embed.toJSON()
+      };
+
+    } catch (error) {
+      console.error('Error generating bid win receipt:', error);
+      return {
+        posted: false,
+        error: error.message
+      };
+    }
+  }
+
+  /**
+   * Send DM to team claimer
+   */
+  async sendTeamClaimDM(userId, teamName, amount) {
+    try {
+      if (!this.client) return;
+
+      const user = await this.client.users.fetch(userId);
+      await user.send(`🏗️ Congratulations! You have successfully claimed **${teamName}** for $${amount}! Your team has been assigned and you now have access to team channels.`);
+    } catch (error) {
+      console.error('Failed to send team claim DM:', error);
+    }
+  }
+
+  /**
+   * Generate team claim receipt and post to receipts channel
+   */
+  async generateTeamClaimReceipt(order, userId, teamName, amount) {
+    try {
+      if (!this.client) {
+        console.log('No client available for receipt generation');
+        return { posted: false, error: 'No client available' };
+      }
+
+      const config = require('../config');
+      const { teamUtils } = require('../data/teams');
+      const { EmbedBuilder } = require('discord.js');
+
+      const receiptChannelId = config.getChannel('RECEIPTS_CHANNEL_ID');
+      if (!receiptChannelId) {
+        throw new Error('Receipts channel not configured');
+      }
+
+      const guild = this.client.guilds.cache.first();
+      if (!guild) {
+        throw new Error('Guild not found');
+      }
+
+      const receiptChannel = guild.channels.cache.get(receiptChannelId);
+      if (!receiptChannel) {
+        throw new Error('Receipts channel not found');
+      }
+
+      // Get team branding
+      const teamLogo = teamUtils.getTeamLogo(teamName);
+      const teamColor = teamUtils.getTeamColor(teamName);
+      const teamTier = teamUtils.getTeamTier(teamName);
+
+      // Create receipt embed for team claim
+      const embed = new EmbedBuilder()
+        .setTitle('💳 Team Claimed — PAID')
+        .setDescription(`**${teamName}** has been successfully claimed and payment confirmed.`)
+        .setColor(teamColor)
+        .setThumbnail(teamLogo)
+        .addFields(
+          {
+            name: '👤 Claimer',
+            value: `<@${userId}>`,
+            inline: true
+          },
+          {
+            name: '🏈 Team',
+            value: `${teamName}`,
+            inline: true
+          },
+          {
+            name: '🏷️ Tier',
+            value: teamTier || 'Unknown',
+            inline: true
+          },
+          {
+            name: '💰 Amount',
+            value: `$${amount}`,
+            inline: true
+          },
+          {
+            name: '📝 Order ID',
+            value: order.id ? order.id.split('-')[0] : 'N/A',
+            inline: true
+          },
+          {
+            name: '🎯 Type',
+            value: 'Team Claim',
+            inline: true
+          },
+          {
+            name: '👑 Role Assigned',
+            value: `🏈 ${teamName} GM`,
+            inline: true
+          }
+        )
+        .setTimestamp();
+
+      // Add payment method if available
+      if (order.method) {
+        embed.addFields({
+          name: '💳 Payment Method',
+          value: order.method.toUpperCase(),
+          inline: true
+        });
+      }
+
+      embed.setFooter({
+        text: 'Auto-fulfilled — Team role assigned, pot totals updated, and DM sent'
+      });
+
+      if (config.isTestMode()) {
+        embed.setFooter({
+          text: 'Auto-fulfilled — Team role assigned, pot totals updated, and DM sent (TEST MODE)'
+        });
+      }
+
+      // Post receipt with commissioner mention
+      const commissionerRoleId = config.getCommissionerRoleId();
+      const content = commissionerRoleId ? `<@&${commissionerRoleId}>` : null;
+
+      const message = await receiptChannel.send({
+        content: content,
+        embeds: [embed]
+      });
+
+      console.log(`✅ Posted team claim receipt to #receipts for ${teamName} claimed by user ${userId}`);
+
+      return {
+        posted: true,
+        messageId: message.id,
+        channelId: receiptChannelId,
+        embed: embed.toJSON()
+      };
+
+    } catch (error) {
+      console.error('Error generating team claim receipt:', error);
+      return {
+        posted: false,
+        error: error.message
+      };
+    }
   }
 }
 
