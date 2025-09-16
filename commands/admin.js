@@ -3,7 +3,8 @@ const config = require('../config');
 const { DevShopService, DEVSHOP_CATALOG } = require('../data/devshop');
 const teamListService = require('../services/teamListService');
 const teamService = require('../services/teams');
-const { executeWithSafety, safeDeferReply, validateContext } = require('../utils/interaction');
+const { TeamFulfillmentService } = require('../services/team-fulfillment');
+const { executeWithSafety, safeDeferReply, validateContext, safeReply } = require('../utils/interaction');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -51,6 +52,17 @@ module.exports = {
       subcommand
         .setName('refresh-teams')
         .setDescription('Refresh the team list display in the team list channel')
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('league-info')
+        .setDescription('Send league sign-in information to team owners')
+        .addUserOption(option =>
+          option
+            .setName('user')
+            .setDescription('Specific user to send to (optional - sends to all if not provided)')
+            .setRequired(false)
+        )
     )
     .addSubcommand(subcommand =>
       subcommand
@@ -127,6 +139,17 @@ module.exports = {
     )
     .addSubcommand(subcommand =>
       subcommand
+        .setName('reverse-devshop')
+        .setDescription('Reverse/cancel a dev shop purchase')
+        .addStringOption(option =>
+          option
+            .setName('order-id')
+            .setDescription('The order ID to reverse (e.g., ORDER-ABC123)')
+            .setRequired(true)
+        )
+    )
+    .addSubcommand(subcommand =>
+      subcommand
         .setName('system-status')
         .setDescription('Show complete system status (claims, bids, orders)')
     )
@@ -162,6 +185,86 @@ module.exports = {
           option
             .setName('reason')
             .setDescription('Reason for assistance (optional)')
+            .setRequired(false)
+        )
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('assist-bid')
+        .setDescription('Help a user place a bid in an active bid war')
+        .addUserOption(option =>
+          option
+            .setName('user')
+            .setDescription('User to place bid for')
+            .setRequired(true)
+        )
+        .addStringOption(option =>
+          option
+            .setName('team')
+            .setDescription('Team to bid on')
+            .setRequired(true)
+            .setAutocomplete(true)
+        )
+        .addIntegerOption(option =>
+          option
+            .setName('amount')
+            .setDescription('Bid amount in dollars')
+            .setRequired(true)
+            .setMinValue(1)
+            .setMaxValue(500)
+        )
+        .addStringOption(option =>
+          option
+            .setName('reason')
+            .setDescription('Reason for assistance (optional)')
+            .setRequired(false)
+        )
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('assist-challenge')
+        .setDescription('Help a user challenge/start a bid war for a team')
+        .addUserOption(option =>
+          option
+            .setName('user')
+            .setDescription('User to start challenge for')
+            .setRequired(true)
+        )
+        .addStringOption(option =>
+          option
+            .setName('team')
+            .setDescription('Team to challenge for')
+            .setRequired(true)
+            .setAutocomplete(true)
+        )
+        .addStringOption(option =>
+          option
+            .setName('reason')
+            .setDescription('Reason for assistance (optional)')
+            .setRequired(false)
+        )
+    )
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('assign-team')
+        .setDescription('Assign a team to a specific user (override any existing ownership)')
+        .addUserOption(option =>
+          option
+            .setName('user')
+            .setDescription('User to assign the team to')
+            .setRequired(true)
+        )
+        .addStringOption(option =>
+          option
+            .setName('team')
+            .setDescription('Team name to assign')
+            .setRequired(true)
+            .setAutocomplete(true)
+        )
+        .addStringOption(option =>
+          option
+            .setName('reason')
+            .setDescription('Reason for manual assignment (optional)')
             .setRequired(false)
         )
     ),
@@ -201,6 +304,9 @@ module.exports = {
         case 'unassign-team':
           await this.handleUnassignTeam(interaction);
           break;
+        case 'assign-team':
+          await this.handleAssignTeam(interaction);
+          break;
         case 'cancel-claim':
           await this.handleCancelClaim(interaction);
           break;
@@ -213,6 +319,9 @@ module.exports = {
         case 'force-clear-claims':
           await this.handleForceClearClaims(interaction);
           break;
+        case 'reverse-devshop':
+          await this.handleReverseDevShop(interaction);
+          break;
         case 'system-status':
           await this.handleSystemStatus(interaction);
           break;
@@ -222,8 +331,14 @@ module.exports = {
         case 'assist-claim':
           await this.handleAssistClaim(interaction);
           break;
-        case 'refresh-teams':
-          await this.handleRefreshTeams(interaction);
+        case 'assist-bid':
+          await this.handleAssistBid(interaction);
+          break;
+        case 'assist-challenge':
+          await this.handleAssistChallenge(interaction);
+          break;
+        case 'league-info':
+          await this.handleLeagueInfo(interaction);
           break;
       }
     }, {
@@ -238,7 +353,7 @@ module.exports = {
   async autocomplete(interaction) {
     const subcommand = interaction.options.getSubcommand();
 
-    if (subcommand === 'assist-claim') {
+    if (subcommand === 'assist-claim' || subcommand === 'assist-bid' || subcommand === 'assist-challenge') {
       const focusedValue = interaction.options.getFocused();
       const teamService = require('../services/teams');
       const allTeams = teamService.getAllTeamsWithStatus();
@@ -303,7 +418,7 @@ module.exports = {
   async handlePostShop(interaction) {
     const targetChannel = interaction.options.getChannel('channel');
     const channelId = targetChannel?.id || config.getChannel('DEV_SHOP_CHANNEL_ID');
-    
+
     if (!channelId) {
       await interaction.editReply({
         content: '❌ No dev shop channel configured. Please specify a channel or set the DEV_SHOP_CHANNEL_ID environment variable.',
@@ -321,76 +436,17 @@ module.exports = {
       return;
     }
 
-    // Create comprehensive dev shop overview
-    const embed = new EmbedBuilder()
-      .setTitle('🏪 Dev Shop - Madden Franchise Upgrades')
-      .setDescription('Welcome to the Dev Shop! Purchase upgrades for your team based on your tier.')
-      .setColor(0x00ff00);
-
-    // Add tier information
-    embed.addFields(
-      {
-        name: '📊 Tier System',
-        value: '• **T1**: Premium teams (limited items)\n• **T2**: Competitive teams\n• **T3**: Solid teams\n• **T4**: Development teams (most items)',
-        inline: false
-      },
-      {
-        name: '💡 How to Use',
-        value: '• Use `/shop view` to see your catalog\n• Use `/shop buy` to purchase items\n• Use `/shop buy-all` for 25% discount\n• Use `/shop limits` to check allowances',
-        inline: false
-      },
-      {
-        name: '🎁 Special Offers',
-        value: '• **Buy All Package**: 25% off all tier items\n• **QB 90 XF Package**: Once per team per season\n• **Speed Boost**: Max 2 players per team',
-        inline: false
-      }
-    );
-
-    // Add item categories
-    const categories = {
-      'Elite Upgrades': ['QB_90_XF', 'XF_95', 'X_FACTOR'],
-      'Player Abilities': ['SS_85', 'ROUTE_TECH_OR_ONE_STEP', 'SS_ABILITIES', 'ROOKIE_SS', 'KICKER_SS_85'],
-      'Development': ['SPEED_PLUS3', 'NP', 'AGE_MINUS_1']
-    };
-
-    Object.entries(categories).forEach(([categoryName, itemKeys]) => {
-      const items = itemKeys.map(key => {
-        const item = DEVSHOP_CATALOG.items.find(i => i.key === key);
-        return item ? `• ${item.label} - $${item.price}` : '';
-      }).filter(Boolean);
-
-      if (items.length > 0) {
-        embed.addFields({
-          name: categoryName,
-          value: items.join('\n'),
-          inline: true
-        });
-      }
-    });
-
-    if (config.isTestMode()) {
-      embed.setFooter({ text: '(TEST MODE)' });
+    // Use the new Dev Shop Portal system
+    if (!global.devShopPortal) {
+      await interaction.editReply({
+        content: '❌ Dev Shop Portal is not initialized.',
+        ephemeral: true
+      });
+      return;
     }
 
-    // Add buttons for quick access
-    const row = new ActionRowBuilder()
-      .addComponents(
-        new ButtonBuilder()
-          .setCustomId('devshop_view_catalog')
-          .setLabel('View Catalog')
-          .setStyle(ButtonStyle.Primary)
-          .setEmoji('👀'),
-        new ButtonBuilder()
-          .setCustomId('devshop_check_limits')
-          .setLabel('Check Limits')
-          .setStyle(ButtonStyle.Secondary)
-          .setEmoji('📊'),
-        new ButtonBuilder()
-          .setCustomId('devshop_buy_all')
-          .setLabel('Buy All (25% off)')
-          .setStyle(ButtonStyle.Success)
-          .setEmoji('🎁')
-      );
+    // Get the portal embed and components
+    const { embed, components } = await global.devShopPortal.createPortalEmbed(interaction.guild);
 
     try {
       // Check for existing dev shop message and update it
@@ -404,19 +460,19 @@ module.exports = {
       if (existingMessage) {
         await existingMessage.edit({
           embeds: [embed],
-          components: [row]
+          components: components
         });
         await interaction.editReply({
-          content: `✅ Dev Shop overview updated in <#${channelId}>`,
+          content: `✅ Dev Shop Portal updated in <#${channelId}>`,
           ephemeral: true
         });
       } else {
         await channel.send({
           embeds: [embed],
-          components: [row]
+          components: components
         });
         await interaction.editReply({
-          content: `✅ Dev Shop overview posted in <#${channelId}>`,
+          content: `✅ Dev Shop Portal posted in <#${channelId}>`,
           ephemeral: true
         });
       }
@@ -480,7 +536,7 @@ module.exports = {
 
   async handleRefreshTeams(interaction) {
     try {
-      const success = await teamListService.postTeamList(interaction.guild);
+      const success = await teamListService.scheduleRefresh(interaction.guild);
       
       if (success) {
         const embed = new EmbedBuilder()
@@ -572,7 +628,7 @@ module.exports = {
         }
 
         // Refresh team list
-        await teamListService.postTeamList(interaction.guild);
+        await teamListService.scheduleRefresh(interaction.guild);
         
       } else {
         await interaction.editReply({
@@ -584,6 +640,157 @@ module.exports = {
       console.error('Error unassigning team:', error);
       await interaction.editReply({
         content: '❌ An error occurred while unassigning the team.',
+        ephemeral: true
+      });
+    }
+  },
+
+  async handleAssignTeam(interaction) {
+    const targetUser = interaction.options.getUser('user');
+    const teamName = interaction.options.getString('team');
+    const reason = interaction.options.getString('reason') || 'Admin assignment';
+
+    try {
+      // Load teams data to validate team exists
+      const { teams } = require('../data/teams');
+      const allTeams = [...teams.T1, ...teams.T2, ...teams.T3, ...teams.T4];
+
+      if (!allTeams.includes(teamName)) {
+        await interaction.editReply({
+          content: `❌ Team "${teamName}" not found. Please check the team name and try again.`,
+          ephemeral: true
+        });
+        return;
+      }
+
+      // Check if user already owns a team
+      const currentUserTeam = teamService.getUserTeam(targetUser.id);
+      if (currentUserTeam) {
+        await interaction.editReply({
+          content: `❌ <@${targetUser.id}> already owns **${currentUserTeam}**. Use unassign-team first to remove their current team.`,
+          ephemeral: true
+        });
+        return;
+      }
+
+      // Check if team is already owned
+      const teamOwnership = teamService.getTeamOwnership();
+      const currentOwner = teamOwnership[teamName]?.ownerId;
+      if (currentOwner) {
+        await interaction.editReply({
+          content: `❌ **${teamName}** is already owned by <@${currentOwner}>. Use unassign-team first to remove the current owner.`,
+          ephemeral: true
+        });
+        return;
+      }
+
+      // Get team tier for display
+      const tier = teamService.getTeamTier(teamName);
+
+      // Assign team using claimTeam function (which handles the assignment logic)
+      const result = await teamService.claimTeam(targetUser.id, teamName, interaction.guild);
+
+      if (result.success) {
+        // Create confirmation embed
+        const embed = new EmbedBuilder()
+          .setTitle('✅ Team Assigned')
+          .setColor(0x00ff00)
+          .addFields(
+            { name: 'User', value: `<@${targetUser.id}>`, inline: true },
+            { name: 'Team Assigned', value: teamName, inline: true },
+            { name: 'Tier', value: tier, inline: true },
+            { name: 'Reason', value: reason, inline: false },
+            { name: 'Admin', value: `<@${interaction.user.id}>`, inline: true }
+          )
+          .setTimestamp();
+
+        if (config.isTestMode()) {
+          embed.setFooter({ text: '(TEST MODE)' });
+        }
+
+        await interaction.editReply({ embeds: [embed] });
+
+        // Log to chat channel
+        const chatChannelId = config.getChannel('LG_CHAT_CHANNEL_ID');
+        if (chatChannelId) {
+          const channel = interaction.guild.channels.cache.get(chatChannelId);
+          if (channel) {
+            const logEmbed = new EmbedBuilder()
+              .setTitle('📋 Team Assigned by Admin')
+              .setColor(0x00ff00)
+              .addFields(
+                { name: 'User', value: `<@${targetUser.id}>`, inline: true },
+                { name: 'Team', value: teamName, inline: true },
+                { name: 'Admin', value: `<@${interaction.user.id}>`, inline: true },
+                { name: 'Reason', value: reason, inline: false }
+              )
+              .setTimestamp();
+
+            if (config.isTestMode()) {
+              logEmbed.setFooter({ text: '(TEST MODE)' });
+            }
+
+            await channel.send({ embeds: [logEmbed] });
+          }
+        }
+
+        // Refresh team list
+        await teamListService.scheduleRefresh(interaction.guild);
+
+      } else {
+        await interaction.editReply({
+          content: `❌ Failed to assign **${teamName}** to <@${targetUser.id}>. Please try again.`,
+          ephemeral: true
+        });
+      }
+
+    } catch (error) {
+      console.error('Error assigning team:', error);
+      await interaction.editReply({
+        content: '❌ An error occurred while assigning the team.',
+        ephemeral: true
+      });
+    }
+  },
+
+  async handleLeagueInfo(interaction) {
+    try {
+      const fulfillmentService = new TeamFulfillmentService();
+
+      // Send league sign-in info to ALL current team owners
+      const result = await fulfillmentService.sendLeagueSignInInfo(interaction.guild);
+
+      let responseMessage = '';
+
+      if (result.sent.length > 0) {
+        responseMessage += `✅ **Successfully sent league sign-in information to ${result.sent.length} team owners:**\n`;
+        result.sent.forEach(user => {
+          responseMessage += `• <@${user.userId}> (${user.teamName})\n`;
+        });
+      }
+
+      if (result.failed.length > 0) {
+        responseMessage += `\n❌ **Failed to send to ${result.failed.length} users:**\n`;
+        result.failed.forEach(user => {
+          responseMessage += `• <@${user.userId}> (${user.teamName}): ${user.error}\n`;
+        });
+      }
+
+      if (result.total === 0) {
+        responseMessage = '❌ No team owners found to send league information to.';
+      }
+
+      responseMessage += `\n📊 **Summary:** ${result.sent.length}/${result.total} sent successfully`;
+
+      await interaction.editReply({
+        content: responseMessage,
+        ephemeral: true
+      });
+
+    } catch (error) {
+      console.error('Error sending league sign-in info:', error);
+      await interaction.editReply({
+        content: '❌ An error occurred while sending league sign-in information.',
         ephemeral: true
       });
     }
@@ -845,7 +1052,6 @@ module.exports = {
     const targetUser = interaction.options.getUser('user');
     const teamName = interaction.options.getString('team');
     const reason = interaction.options.getString('reason') || 'Commissioner cancellation';
-    const { safeReply } = require('../utils/interaction');
 
     try {
       const { PaymentApprovalService } = require('../services/payment-approval');
@@ -914,7 +1120,7 @@ module.exports = {
       
       // Cancel TeamClaimManager pending claims
       for (const claim of teamClaimManagerClaims) {
-        const success = TeamClaimManager.cancelClaim(claim.id);
+        const success = TeamClaimManager.cancelClaim(claim.id, interaction.guild);
         if (success) {
           cancelledCount++;
           console.log(`🏈 Cancelled TeamClaimManager claim ${claim.id} for ${claim.teamName} by admin ${interaction.user.id}`);
@@ -1112,7 +1318,6 @@ module.exports = {
   async handleForceClearClaims(interaction) {
     const targetUser = interaction.options.getUser('user');
     const { loadData, saveData } = require('../services/storage');
-    const { safeReply } = require('../utils/interaction');
     const teamClaimManager = require('../services/team-claim-manager');
 
     try {
@@ -1156,7 +1361,7 @@ module.exports = {
 
       // Refresh team list after clearing claims
       const teamListService = require('../services/teamListService');
-      teamListService.postTeamList(interaction.guild).catch(error => {
+      teamListService.scheduleRefresh(interaction.guild).catch(error => {
         console.error('⚠️ Team list refresh failed after clearing claims:', error);
       });
 
@@ -1319,7 +1524,7 @@ module.exports = {
       
       // Refresh team list
       const teamListService = require('../services/teamListService');
-      await teamListService.postTeamList(interaction.guild);
+      await teamListService.scheduleRefresh(interaction.guild);
       
       console.log(`🔄 Admin reset team status for ${teamName}`);
       
@@ -1373,7 +1578,11 @@ module.exports = {
 
       if (!isAvailable) {
         // Team is owned, start bid war
-        const result = await biddingService.startBidWar(teamName, targetUser.id, interaction.guild, 'ADMIN_ASSISTED_CLAIM');
+        // Determine channel based on tier
+        const teamTier = teamService.getTeamTier(teamName);
+        const teamTierInfo = teamService.getTierConfig(teamTier);
+        const channelType = teamTierInfo && teamTierInfo.bidOnly ? 'TIER1_BIDDING' : 'BID_WARS';
+        const result = await biddingService.startBidWar(teamName, targetUser.id, interaction.guild, channelType);
         if (result.success) {
           const embed = new EmbedBuilder()
             .setTitle('🔥 Assisted Bid War Started!')
@@ -1390,6 +1599,12 @@ module.exports = {
             .setTimestamp();
 
           await interaction.editReply({ embeds: [embed] });
+
+          // Trigger team list refresh after successful bid war start
+          const teamListService = require('../services/teamListService');
+          teamListService.scheduleRefresh(interaction.guild).catch(error => {
+            console.error('⚠️ Team list refresh failed after assist bid war:', error);
+          });
 
           // Notify the user via DM
           try {
@@ -1422,8 +1637,8 @@ module.exports = {
       const tierConfig = teamService.getTierConfig(tier);
 
       if (tierConfig.bidOnly) {
-        // Tier 1 - start bid war
-        const result = await biddingService.startBidWar(teamName, targetUser.id, interaction.guild, 'ADMIN_ASSISTED_T1_CLAIM');
+        // Tier 1 - start bid war in TIER1_BIDDING channel
+        const result = await biddingService.startBidWar(teamName, targetUser.id, interaction.guild, 'TIER1_BIDDING');
         if (result.success) {
           const embed = new EmbedBuilder()
             .setTitle('👑 Assisted Tier 1 Bid Started!')
@@ -1440,6 +1655,12 @@ module.exports = {
             .setTimestamp();
 
           await interaction.editReply({ embeds: [embed] });
+
+          // Trigger team list refresh after successful Tier 1 assist claim
+          const teamListService = require('../services/teamListService');
+          teamListService.scheduleRefresh(interaction.guild).catch(error => {
+            console.error('⚠️ Team list refresh failed after T1 assist claim:', error);
+          });
         } else {
           await interaction.editReply({
             content: `❌ Failed to start Tier 1 bid for ${teamName}: ${result.error}`,
@@ -1467,6 +1688,12 @@ module.exports = {
             .setTimestamp();
 
           await interaction.editReply({ embeds: [embed] });
+
+          // Trigger team list refresh after successful assist claim reservation
+          const teamListService = require('../services/teamListService');
+          teamListService.scheduleRefresh(interaction.guild).catch(error => {
+            console.error('⚠️ Team list refresh failed after assist claim:', error);
+          });
 
           // Notify the user via DM
           try {
@@ -1503,6 +1730,599 @@ module.exports = {
         content: '❌ Failed to assist with team claim',
         ephemeral: true
       });
+    }
+  },
+
+  /**
+   * Handle assist-bid subcommand
+   */
+  async handleAssistBid(interaction) {
+    try {
+      const targetUser = interaction.options.getUser('user');
+      const teamName = interaction.options.getString('team');
+      const amount = interaction.options.getInteger('amount');
+      const reason = interaction.options.getString('reason') || 'Commissioner assistance';
+
+      // Check if there's an active bid war for this team
+      const biddingService = require('../services/bidding');
+      const enhancedBidding = require('../services/enhanced-bidding');
+      const { teamUtils } = require('../data/teams');
+
+      // Check both bidding systems for active auctions
+      const activeBid = biddingService.activeBids[teamName];
+      const enhancedBid = Object.values(enhancedBidding.bidWars || {}).find(bid =>
+        bid.teamKey === teamName && (bid.status === 'ACTIVE' || bid.status === 'FINAL_ROUND')
+      );
+
+      if (!activeBid && !enhancedBid) {
+        await interaction.editReply({
+          content: `❌ No active bid war found for **${teamName}**. Start a bid war first using \`/team claim\` or \`/bid challenge\`.`,
+          ephemeral: true
+        });
+        return;
+      }
+
+      // Get current bid details
+      const currentBid = enhancedBid ? enhancedBid.currentBid : (activeBid ? activeBid.currentBid : 0);
+      const minIncrement = enhancedBid ? enhancedBid.minIncrement : (activeBid ? activeBid.minIncrement : 5);
+      const minBidAmount = currentBid + minIncrement;
+
+      // Validate bid amount
+      if (amount < minBidAmount) {
+        await interaction.editReply({
+          content: `❌ Bid amount must be at least **$${minBidAmount}** (current bid: $${currentBid} + min increment: $${minIncrement})`,
+          ephemeral: true
+        });
+        return;
+      }
+
+      // Place the bid using the appropriate service
+      let result;
+      if (enhancedBid) {
+        // Use enhanced bidding service
+        result = await enhancedBidding.placeBid(teamName, targetUser.id, amount, interaction.guild);
+      } else {
+        // Use regular bidding service
+        result = await biddingService.placeBid(teamName, targetUser.id, amount, interaction.guild);
+      }
+
+      if (result && result.success) {
+        const teamLogo = teamUtils.getTeamLogo(teamName);
+        const teamColor = teamUtils.getTeamColor(teamName);
+
+        const embed = new EmbedBuilder()
+          .setTitle('💰 Assisted Bid Placed!')
+          .setDescription(`Successfully placed a bid for <@${targetUser.id}> on **${teamName}**`)
+          .addFields(
+            { name: '🏈 Team', value: teamName, inline: true },
+            { name: '💵 Bid Amount', value: `$${amount}`, inline: true },
+            { name: '👤 Bidder', value: `<@${targetUser.id}>`, inline: true },
+            { name: '📍 Thread', value: enhancedBid ? `<#${enhancedBid.threadId}>` : `<#${activeBid.threadId}>`, inline: true },
+            { name: '👨‍💼 Assisted By', value: `<@${interaction.user.id}>`, inline: true },
+            { name: '📝 Reason', value: reason, inline: false }
+          )
+          .setColor(teamColor)
+          .setThumbnail(teamLogo)
+          .setTimestamp();
+
+        await interaction.editReply({ embeds: [embed] });
+
+        // Notify the user via DM
+        try {
+          const userEmbed = new EmbedBuilder()
+            .setTitle('💰 Bid Placed For You!')
+            .setDescription(`A commissioner has placed a bid on **${teamName}** on your behalf.`)
+            .addFields(
+              { name: '💵 Your Bid', value: `$${amount}`, inline: true },
+              { name: '📍 Location', value: enhancedBid ? `<#${enhancedBid.threadId}>` : `<#${activeBid.threadId}>`, inline: true },
+              { name: '📝 Reason', value: reason, inline: false }
+            )
+            .setColor(teamColor)
+            .setThumbnail(teamLogo);
+
+          await targetUser.send({ embeds: [userEmbed] });
+        } catch (dmError) {
+          console.log(`⚠️ Could not DM user ${targetUser.tag} about assisted bid`);
+        }
+
+        console.log(`🤝 Commissioner ${interaction.user.tag} assisted ${targetUser.tag} with bidding $${amount} on ${teamName}`);
+
+      } else {
+        const errorMessage = result ? result.error : 'Unknown error occurred';
+        await interaction.editReply({
+          content: `❌ Failed to place bid: ${errorMessage}`,
+          ephemeral: true
+        });
+      }
+
+    } catch (error) {
+      console.error('Error in assist bid:', error);
+      await interaction.editReply({
+        content: '❌ Failed to assist with bid placement',
+        ephemeral: true
+      });
+    }
+  },
+
+  /**
+   * Handle assist-challenge subcommand
+   */
+  async handleAssistChallenge(interaction) {
+    try {
+      const targetUser = interaction.options.getUser('user');
+      const teamName = interaction.options.getString('team');
+      const reason = interaction.options.getString('reason') || 'Commissioner assistance';
+
+      const teamService = require('../services/teams');
+      const biddingService = require('../services/bidding');
+      const teamClaimManager = require('../services/team-claim-manager');
+      const { teamUtils } = require('../data/teams');
+
+      // Check if team exists
+      if (!teamUtils.isValidTeam(teamName)) {
+        await interaction.editReply({
+          content: `❌ Invalid team name: **${teamName}**`,
+          ephemeral: true
+        });
+        return;
+      }
+
+      // Get team tier and info
+      const tier = teamService.getTeamTier(teamName);
+      const tierInfo = teamService.getTierConfig(tier);
+      const isAvailable = teamService.isTeamAvailable(teamName);
+      const teamBeingClaimed = teamClaimManager.isTeamBeingClaimed(teamName);
+
+      // Check if team is available for claim/challenge
+      if (isAvailable && !teamBeingClaimed) {
+        await interaction.editReply({
+          content: `❌ **${teamName}** is available for direct claim. Use \`/admin assist-claim\` instead to help them claim it directly.`,
+          ephemeral: true
+        });
+        return;
+      }
+
+      // Determine the correct channel based on tier
+      const channelType = tierInfo && tierInfo.bidOnly ? 'TIER1_BIDDING' : 'BID_WARS';
+
+      // Start bid war on behalf of the user
+      const result = await biddingService.startBidWar(teamName, targetUser.id, interaction.guild, channelType);
+
+      if (result && result.success) {
+        const teamLogo = teamUtils.getTeamLogo(teamName);
+        const teamColor = teamUtils.getTeamColor(teamName);
+        const startPrice = tierInfo ? tierInfo.startPrice : 15;
+
+        // If there was a pending claim, clean it up
+        if (teamBeingClaimed) {
+          const pendingClaim = Object.values(teamClaimManager.pendingClaims).find(claim =>
+            claim.teamName === teamName && (claim.status === 'reserved' || claim.status === 'pending_payment')
+          );
+
+          if (pendingClaim) {
+            await teamClaimManager.cancelClaim(pendingClaim.id);
+            console.log(`🔄 Cancelled pending claim ${pendingClaim.id} due to assisted bid war`);
+          }
+        }
+
+        const embed = new EmbedBuilder()
+          .setTitle('⚔️ Assisted Challenge Started!')
+          .setDescription(`Successfully started a bid war for <@${targetUser.id}> on **${teamName}**`)
+          .addFields(
+            { name: '🏈 Team', value: teamName, inline: true },
+            { name: '💰 Starting Bid', value: `$${startPrice}`, inline: true },
+            { name: '👤 Challenger', value: `<@${targetUser.id}>`, inline: true },
+            { name: '📍 Thread', value: `<#${result.threadId}>`, inline: true },
+            { name: '👨‍💼 Assisted By', value: `<@${interaction.user.id}>`, inline: true },
+            { name: '📝 Reason', value: reason, inline: false }
+          )
+          .setColor(teamColor)
+          .setThumbnail(teamLogo)
+          .setTimestamp();
+
+        await interaction.editReply({ embeds: [embed] });
+
+        // Notify the user via DM
+        try {
+          const userEmbed = new EmbedBuilder()
+            .setTitle('⚔️ Bid War Started For You!')
+            .setDescription(`A commissioner has started a bid war for **${teamName}** on your behalf.`)
+            .addFields(
+              { name: '📍 Location', value: `<#${result.threadId}>`, inline: true },
+              { name: '💰 Starting Bid', value: `$${startPrice}`, inline: true },
+              { name: '📝 Reason', value: reason, inline: false }
+            )
+            .setColor(teamColor)
+            .setThumbnail(teamLogo);
+
+          await targetUser.send({ embeds: [userEmbed] });
+        } catch (dmError) {
+          console.log(`⚠️ Could not DM user ${targetUser.tag} about assisted challenge`);
+        }
+
+        // Trigger team list refresh
+        const teamListService = require('../services/teamListService');
+        teamListService.scheduleRefresh(interaction.guild).catch(error => {
+          console.error('⚠️ Team list refresh failed after assisted challenge:', error);
+        });
+
+        console.log(`🤝 Commissioner ${interaction.user.tag} assisted ${targetUser.tag} with challenging ${teamName}`);
+
+      } else {
+        const errorMessage = result ? result.error : 'Unknown error occurred';
+        await interaction.editReply({
+          content: `❌ Failed to start bid war: ${errorMessage}`,
+          ephemeral: true
+        });
+      }
+
+    } catch (error) {
+      console.error('Error in assist challenge:', error);
+      await interaction.editReply({
+        content: '❌ Failed to assist with challenge',
+        ephemeral: true
+      });
+    }
+  },
+
+  /**
+   * Handle reversing a dev shop purchase
+   */
+  async handleReverseDevShop(interaction) {
+    const orderId = interaction.options.getString('order-id');
+    const { loadData, saveData } = require('../services/storage');
+
+    try {
+      // Load orders
+      const orders = loadData('orders') || [];
+      const orderIndex = orders.findIndex(o => o.id === orderId);
+
+      if (orderIndex === -1) {
+        await safeReply(interaction, {
+          content: `❌ Order **${orderId}** not found.`,
+          ephemeral: true
+        });
+        return;
+      }
+
+      const order = orders[orderIndex];
+
+      // Check if it's a dev shop order
+      if (order.type !== 'dev_shop_purchase') {
+        await safeReply(interaction, {
+          content: `⚠️ Order **${orderId}** is not a dev shop order (type: ${order.type}).\nAre you sure you want to reverse it?`,
+          ephemeral: true
+        });
+        return;
+      }
+
+      // Update order status
+      const originalStatus = order.status;
+      order.status = 'reversed';
+      order.reversedAt = new Date().toISOString();
+      order.reversedBy = interaction.user.id;
+      order.reversalReason = `Admin reversal by ${interaction.user.tag}`;
+
+      // Save updated orders
+      orders[orderIndex] = order;
+      saveData('orders', orders);
+
+      // Remove from prize pool if it was fulfilled
+      let prizePoolAdjusted = false;
+      if (originalStatus === 'fulfilled') {
+        const prizePool = loadData('prizepool') || { total: 0, contributions: [] };
+        const contributionIndex = prizePool.contributions.findIndex(c =>
+          c.userId === order.userId &&
+          c.teamKey === order.teamName &&
+          c.reason?.includes('Dev Shop')
+        );
+
+        if (contributionIndex !== -1) {
+          const removed = prizePool.contributions.splice(contributionIndex, 1)[0];
+          prizePool.total -= removed.amount;
+          prizePool.lastUpdated = Date.now();
+          saveData('prizepool', prizePool);
+          prizePoolAdjusted = true;
+        }
+      }
+
+      // Create response embed
+      const embed = new EmbedBuilder()
+        .setTitle('🔄 Dev Shop Purchase Reversed')
+        .setDescription('Successfully reversed the dev shop purchase.')
+        .setColor(0xff9900)
+        .addFields([
+          { name: 'Order ID', value: order.id, inline: true },
+          { name: 'User', value: `<@${order.userId}>`, inline: true },
+          { name: 'Team', value: order.teamName || 'N/A', inline: true },
+          { name: 'Item', value: order.itemLabel || 'Unknown', inline: true },
+          { name: 'Amount', value: `$${order.amount}`, inline: true },
+          { name: 'Original Status', value: originalStatus, inline: true }
+        ]);
+
+      if (order.playerName) {
+        embed.addFields({ name: 'Player', value: order.playerName, inline: true });
+      }
+
+      if (prizePoolAdjusted) {
+        embed.addFields({ name: '💰 Prize Pool', value: 'Amount removed from prize pool', inline: false });
+      }
+
+      embed.setFooter({
+        text: `Reversed by ${interaction.user.tag}`,
+        iconURL: interaction.user.displayAvatarURL()
+      })
+      .setTimestamp();
+
+      await safeReply(interaction, { embeds: [embed] });
+
+      // Try to notify the user
+      try {
+        const user = await interaction.client.users.fetch(order.userId);
+        const userEmbed = new EmbedBuilder()
+          .setTitle('⚠️ Dev Shop Purchase Reversed')
+          .setDescription('Your dev shop purchase has been reversed by an administrator.')
+          .setColor(0xff0000)
+          .addFields([
+            { name: 'Order ID', value: order.id, inline: true },
+            { name: 'Item', value: order.itemLabel || 'Unknown', inline: true },
+            { name: 'Amount', value: `$${order.amount}`, inline: true },
+            { name: 'Reason', value: 'Admin reversal - Please contact a commissioner for details', inline: false }
+          ])
+          .setTimestamp();
+
+        await user.send({ embeds: [userEmbed] });
+        console.log(`✅ User ${user.tag} notified about dev shop reversal`);
+      } catch (error) {
+        console.log('⚠️ Could not notify user about reversal:', error.message);
+      }
+
+      console.log(`💼 [ADMIN] ${interaction.user.tag} reversed dev shop order ${orderId}`);
+
+    } catch (error) {
+      console.error('Error reversing dev shop order:', error);
+      await safeReply(interaction, {
+        content: '❌ Failed to reverse dev shop order. Check console for details.',
+        ephemeral: true
+      });
+    }
+  }
+
+  /**
+   * Handle staff/commissioner button interactions
+   */
+  async handleStaffButton(interaction) {
+    const customId = interaction.customId;
+
+    try {
+      // Dev shop upgrade workflow buttons
+      if (customId.startsWith('start_upgrade_')) {
+        await this.handleStartUpgrade(interaction);
+      } else if (customId.startsWith('add_notes_')) {
+        await this.handleAddNotes(interaction);
+      } else if (customId.startsWith('mark_complete_')) {
+        await this.handleMarkComplete(interaction);
+      } else {
+        // Fall back to existing staff button handlers if they exist
+        console.log(`⚠️ Unknown staff button: ${customId}`);
+        await interaction.reply({
+          content: '❓ Unknown button action. Please contact support.',
+          ephemeral: true
+        });
+      }
+    } catch (error) {
+      console.error('Error handling staff button:', error);
+      await interaction.reply({
+        content: '❌ An error occurred processing this button.',
+        ephemeral: true
+      });
+    }
+  }
+
+  /**
+   * Handle start upgrade button
+   */
+  async handleStartUpgrade(interaction) {
+    const orderId = interaction.customId.replace('start_upgrade_', '');
+
+    console.log(`🎮 [DEV SHOP] Start upgrade button clicked for order: ${orderId}`);
+
+    try {
+      const { loadData, saveData } = require('../services/storage');
+      const orders = loadData('orders') || [];
+      const orderIndex = orders.findIndex(o => o.id === orderId);
+
+      if (orderIndex === -1) {
+        // FIX: Use editReply since interaction should be deferred by router
+        await interaction.editReply({
+          content: '❌ Order not found.',
+        });
+        return;
+      }
+
+      const order = orders[orderIndex];
+
+      // Update order status
+      order.status = 'in_progress';
+      order.startedBy = interaction.user.id;
+      order.startedAt = new Date().toISOString();
+
+      orders[orderIndex] = order;
+      saveData('orders', orders);
+
+      // Update the embed to show in progress - FIX: Replace \\n with actual line breaks
+      const originalEmbed = interaction.message.embeds[0];
+      const embed = new EmbedBuilder()
+        .setTitle(originalEmbed.title)
+        .setDescription(`**${order.teamName}** upgrade: **${order.itemLabel}**${order.playerName ? ` for **${order.playerName}**` : ''}\n\n**Status: 🔄 In Progress**`)
+        .setColor(0xFFA500) // Orange for in progress
+        .setTimestamp()
+        .setFooter({ text: 'Commissioner Workspace • Upgrade in progress' });
+
+      // Copy original fields and add new ones
+      originalEmbed.fields.forEach(field => {
+        if (field.name !== '⏰ Approved') { // Don't duplicate the timestamp field
+          embed.addFields(field);
+        }
+      });
+
+      // Add progress fields
+      embed.addFields(
+        { name: '👨‍💼 Started By', value: interaction.user.displayName, inline: true },
+        { name: '🕐 Started', value: `<t:${Math.floor(Date.now() / 1000)}:R>`, inline: true }
+      );
+
+      // FIX: Use editReply instead of update since interaction is deferred
+      await interaction.editReply({
+        embeds: [embed],
+        components: interaction.message.components
+      });
+
+      console.log(`🎮 [DEV SHOP] ${interaction.user.tag} started upgrade for order ${orderId}`);
+    } catch (error) {
+      console.error('Error starting upgrade:', error);
+      // FIX: Use editReply for deferred interactions
+      await interaction.editReply({
+        content: '❌ Failed to start upgrade.',
+      });
+    }
+  }
+
+  /**
+   * Handle add notes button
+   */
+  async handleAddNotes(interaction) {
+    const orderId = interaction.customId.replace('add_notes_', '');
+
+    const modal = new ModalBuilder()
+      .setCustomId(`notes_modal_${orderId}`)
+      .setTitle('Add Notes to Upgrade');
+
+    const notesInput = new TextInputBuilder()
+      .setCustomId('upgrade_notes')
+      .setLabel('Upgrade Notes')
+      .setStyle(TextInputStyle.Paragraph)
+      .setPlaceholder('Add notes about this upgrade (e.g., special requirements, issues, etc.)')
+      .setRequired(false)
+      .setMaxLength(1000);
+
+    const firstActionRow = new ActionRowBuilder().addComponents(notesInput);
+    modal.addComponents(firstActionRow);
+
+    await interaction.showModal(modal);
+  }
+
+  /**
+   * Handle mark complete button
+   */
+  async handleMarkComplete(interaction) {
+    const orderId = interaction.customId.replace('mark_complete_', '');
+
+    try {
+      const { loadData, saveData } = require('../services/storage');
+      const orders = loadData('orders') || [];
+      const orderIndex = orders.findIndex(o => o.id === orderId);
+
+      if (orderIndex === -1) {
+        // FIX: Use editReply since interaction should be deferred by router
+        await interaction.editReply({
+          content: '❌ Order not found.',
+        });
+        return;
+      }
+
+      const order = orders[orderIndex];
+
+      // Update order status
+      order.status = 'completed';
+      order.completedBy = interaction.user.id;
+      order.completedAt = new Date().toISOString();
+
+      orders[orderIndex] = order;
+      saveData('orders', orders);
+
+      // Update the embed to show completed
+      const originalEmbed = interaction.message.embeds[0];
+      const embed = new EmbedBuilder()
+        .setTitle(originalEmbed.title)
+        .setDescription(`**${order.teamName}** upgrade completed: **${order.itemLabel}**${order.playerName ? ` for **${order.playerName}**` : ''}\n\n**Status: ✅ Complete**`)
+        .setColor(0x00FF00) // Green for completed
+        .setTimestamp()
+        .setFooter({ text: 'Upgrade Complete • User has been notified' });
+
+      // Copy original fields and add completion fields
+      originalEmbed.fields.forEach(field => {
+        if (!field.name.includes('Started') && field.name !== '⏰ Approved') {
+          embed.addFields(field);
+        }
+      });
+
+      // Add completion fields
+      embed.addFields(
+        { name: '✅ Completed By', value: interaction.user.displayName, inline: true },
+        { name: '🕐 Completed', value: `<t:${Math.floor(Date.now() / 1000)}:R>`, inline: true }
+      );
+
+      // Remove buttons since order is complete
+      await interaction.update({
+        embeds: [embed],
+        components: []
+      });
+
+      // Notify user via DM
+      try {
+        const user = await interaction.client.users.fetch(order.userId);
+        const userEmbed = new EmbedBuilder()
+          .setTitle('✅ Dev Shop Upgrade Complete!')
+          .setDescription(`Your upgrade is now complete and ready to use in-game.`)
+          .setColor(0x00FF00)
+          .addFields([
+            { name: '📦 Upgrade', value: order.itemLabel, inline: true },
+            { name: '🏈 Team', value: order.teamName, inline: true },
+            { name: '👤 Player', value: order.playerName || 'N/A', inline: true },
+            { name: '✅ Completed By', value: interaction.user.displayName, inline: true }
+          ])
+          .setTimestamp();
+
+        await user.send({ embeds: [userEmbed] });
+        console.log(`✅ User ${user.tag} notified about completed upgrade`);
+      } catch (error) {
+        console.log('⚠️ Could not notify user about completion:', error.message);
+      }
+
+      // Update dev shop balance/availability
+      await this.updateDevShopAfterCompletion(order);
+
+      console.log(`✅ [DEV SHOP] ${interaction.user.tag} completed upgrade for order ${orderId}`);
+    } catch (error) {
+      console.error('Error marking upgrade complete:', error);
+      if (!interaction.replied && !interaction.deferred) {
+        await interaction.reply({
+          content: '❌ Failed to mark upgrade as complete.',
+          ephemeral: true
+        });
+      } else {
+        await interaction.followUp({
+          content: '❌ Failed to mark upgrade as complete.',
+          ephemeral: true
+        });
+      }
+    }
+  }
+
+  /**
+   * Update dev shop availability after completion
+   */
+  async updateDevShopAfterCompletion(order) {
+    try {
+      // This would integrate with the dev shop balance tracking
+      // For now, just log the completion
+      console.log(`🔄 [DEV SHOP] Order ${order.id} completed - dev shop balances should be updated`);
+
+      // TODO: Integrate with dev shop portal to update team allowances
+      // TODO: Update any persistent dev shop displays
+    } catch (error) {
+      console.error('Error updating dev shop after completion:', error);
     }
   }
 };

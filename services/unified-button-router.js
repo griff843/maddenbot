@@ -13,13 +13,31 @@ class UnifiedButtonRouter {
 
     // Define button routing patterns in priority order - UNIFIED PAYMENT SYSTEM ONLY
     this.routingRules = [
-      // Staff/Admin buttons (highest priority)
+      // Team Marketplace buttons (highest priority - before staff)
       {
-        pattern: /^(verify_|reject_|fulfill_|extend_|message_|view_|refund_|approve_payment_|reject_payment_|mark_fulfilled_|view_order_details_|request_more_info_)/,
+        pattern: /^(browse_available_teams|view_my_claims|view_pending_claims|challenge_claim_|view_claim_details_|browse_other_teams|start_bid_war_|monitor_claim_)/,
+        handler: 'marketplace',
+        command: 'team',
+        method: 'handleMarketplaceButton',
+        description: 'Team marketplace interaction buttons'
+      },
+
+      // Dev Shop Portal buttons (high priority - before unified payment)
+      {
+        pattern: /^devshop_/,
+        handler: 'devshop_portal',
+        command: 'devshop',
+        method: 'handleDevShopButton',
+        description: 'Dev Shop Portal interaction buttons'
+      },
+
+      // Staff/Admin buttons (high priority)
+      {
+        pattern: /^(verify_|reject_|fulfill_|extend_|message_|view_order_details_|refund_|approve_payment_|reject_payment_|mark_fulfilled_|request_more_info_|start_upgrade_|add_notes_|mark_complete_)/,
         handler: 'staff',
         command: 'admin',
         method: 'handleStaffButton',
-        description: 'Staff/Commissioner actions'
+        description: 'Staff/Commissioner actions including dev shop workflow'
       },
 
       // Payment Portal buttons (high priority - before unified payment)
@@ -37,7 +55,7 @@ class UnifiedButtonRouter {
         handler: 'unified_payment',
         command: 'pay',
         method: 'handleButton',
-        description: 'Unified payment system (ALL payment buttons)'
+        description: 'Unified payment system (ALL payment buttons including dev shop)'
       },
 
       // Team-specific NON-payment buttons only
@@ -108,6 +126,89 @@ class UnifiedButtonRouter {
         return;
       }
 
+      // Handle marketplace buttons
+      if (rule.handler === 'marketplace') {
+        const teamCommand = this.client.commands.get('team');
+        if (teamCommand && teamCommand.handleMarketplaceButton) {
+          console.log(`🏪 [ROUTER] Routing marketplace button to team command: ${customId}`);
+
+          if (!interaction.replied && !interaction.deferred) {
+            await interaction.deferReply({ ephemeral: this.isEphemeralButton(customId) });
+          }
+
+          await teamCommand.handleMarketplaceButton(interaction);
+          return;
+        } else {
+          console.log(`❌ [ROUTER] Team command marketplace handler not found: ${customId}`);
+          await this.sendHandlerError(interaction, { command: 'team', method: 'handleMarketplaceButton' });
+          return;
+        }
+      }
+
+      // Handle dev shop portal buttons
+      if (rule.handler === 'devshop_portal') {
+        console.log(`🏪 [ROUTER] Checking global.devShopPortal availability...`);
+        console.log(`🏪 [ROUTER] global.devShopPortal exists:`, !!global.devShopPortal);
+
+        if (global.devShopPortal) {
+          console.log(`🏪 [ROUTER] Routing dev shop button to global portal: ${customId}`);
+
+          // Defer the interaction first for dev shop buttons (but not for purchase buttons that need modals)
+          if (!interaction.replied && !interaction.deferred) {
+            // Don't defer purchase buttons as they may need to show modals
+            if (!customId.startsWith('devshop_purchase_')) {
+              try {
+                // Dev shop buttons should use deferUpdate for navigation, deferReply for actions
+                if (customId === 'devshop_back_to_portal') {
+                  await interaction.deferUpdate();
+                } else {
+                  await interaction.deferReply({ ephemeral: true });
+                }
+              } catch (deferError) {
+                if (deferError.code === 10062) {
+                  console.log(`⏰ [ROUTER] Interaction expired during defer: ${customId}`);
+                  return;
+                }
+                throw deferError;
+              }
+            }
+          }
+
+          if (customId === 'devshop_browse_items' || customId === 'devshop_view_catalog') {
+            await global.devShopPortal.handleBrowseItems(interaction);
+          } else if (customId === 'devshop_view_limits') {
+            await global.devShopPortal.handleViewLimits(interaction);
+          } else if (customId === 'devshop_back_to_portal') {
+            await global.devShopPortal.handleBackToPortal(interaction);
+          } else if (customId.startsWith('devshop_purchase_')) {
+            const itemKey = customId.replace('devshop_purchase_', '');
+            await global.devShopPortal.handlePurchaseItem(interaction, itemKey);
+          } else if (customId.startsWith('devshop_buyall_')) {
+            const tier = customId.replace('devshop_buyall_', '');
+            await global.devShopPortal.handleBuyAll(interaction, tier);
+          } else if (customId === 'devshop_cancel_purchase') {
+            await interaction.editReply({
+              content: '❌ Purchase cancelled.',
+              embeds: [],
+              components: []
+            });
+          } else {
+            console.log(`❌ [ROUTER] Unknown dev shop button: ${customId}`);
+            await interaction.editReply({
+              content: `❌ Unknown dev shop action: ${customId}`,
+              embeds: [],
+              components: []
+            });
+          }
+          return;
+        } else {
+          console.log(`❌ [ROUTER] Global devShopPortal not available: ${customId}`);
+          console.log(`🔍 [ROUTER] Available globals:`, Object.keys(global).filter(key => key.includes('shop') || key.includes('portal')));
+          await this.sendHandlerError(interaction, { command: 'devShopPortal', method: 'handleDevShopButton' });
+          return;
+        }
+      }
+
       // Route to command handler
       const command = this.client.commands.get(rule.command);
 
@@ -120,7 +221,12 @@ class UnifiedButtonRouter {
       // Ensure interaction is deferred only once with timeout protection
       if (!interaction.replied && !interaction.deferred) {
         try {
-          await interaction.deferReply({ ephemeral: this.isEphemeralButton(customId) });
+          // Use deferUpdate for buttons that should update existing messages
+          if (this.shouldUseUpdate(customId)) {
+            await interaction.deferUpdate();
+          } else {
+            await interaction.deferReply({ ephemeral: this.isEphemeralButton(customId) });
+          }
         } catch (deferError) {
           if (deferError.code === 10062) {
             console.log(`⏰ [ROUTER] Interaction expired during defer: ${customId}`);
@@ -179,6 +285,8 @@ class UnifiedButtonRouter {
    * Handle staff/admin buttons
    */
   async handleStaffButton(interaction, customId) {
+    console.log(`👔 [ROUTER] Staff button handler called for: ${customId}`);
+
     // Check if global payment dashboard is available
     if (global.paymentDashboard?.handleButtonInteraction) {
       console.log(`👔 [ROUTER] Routing staff button to dashboard: ${customId}`);
@@ -199,11 +307,12 @@ class UnifiedButtonRouter {
       return;
     }
 
-    // Fallback to admin command
+    // Fallback to admin command - FIX: Ensure proper deferring before calling handler
     const adminCommand = this.client.commands.get('admin');
     if (adminCommand?.handleStaffButton) {
       console.log(`👔 [ROUTER] Routing staff button to admin: ${customId}`);
 
+      // CRITICAL FIX: The admin.handleStaffButton expects interaction to be deferred
       if (!interaction.replied && !interaction.deferred) {
         try {
           await interaction.deferReply({ ephemeral: true });
@@ -220,7 +329,31 @@ class UnifiedButtonRouter {
       return;
     }
 
+    console.error(`❌ [ROUTER] No staff button handler available for: ${customId}`);
     await this.sendHandlerError(interaction, { command: 'admin', method: 'handleStaffButton' });
+  }
+
+  /**
+   * Determine if button should use deferUpdate instead of deferReply
+   */
+  shouldUseUpdate(customId) {
+    // Rules navigation buttons should update the existing message
+    if (/^rules_(nav_|back_to_toc)/.test(customId)) {
+      return true;
+    }
+
+    // Search navigation buttons should update the existing message
+    if (/^search_nav_/.test(customId)) {
+      return true;
+    }
+
+    // Dev shop navigation buttons should update the existing message
+    if (/^devshop_(browse_items|view_catalog|view_limits|back_to_portal)$/.test(customId)) {
+      return true;
+    }
+
+    // Default to false for other buttons
+    return false;
   }
 
   /**
@@ -244,6 +377,11 @@ class UnifiedButtonRouter {
 
     // All payment buttons are ephemeral for privacy
     if (/^(clean_payment_|pay_|paymethod_|submit_payment_|cancel_payment_|payment_sent_|payment_complete_|manual_|paypal_|upload_|check_.*order|cancel_.*order)/.test(customId)) {
+      return true;
+    }
+
+    // Most marketplace buttons are ephemeral for user privacy
+    if (/^(view_my_claims|view_pending_claims|browse_available_teams|view_claim_details_|monitor_claim_)/.test(customId)) {
       return true;
     }
 
